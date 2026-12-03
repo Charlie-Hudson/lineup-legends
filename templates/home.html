@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Lineup Legends</title>
+
+<style>
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #0f172a;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    width: 100%;
+    max-width: 1000px;
+    text-align: center;
+}
+
+.card {
+    background: #1e293b;
+    padding: 70px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+h1 {
+    font-size: 72px;
+    margin-bottom: 20px;
+}
+
+.subtitle {
+    font-size: 28px;
+    color: #cbd5e1;
+    margin-bottom: 50px;
+}
+
+.mode-button {
+    display: block;
+    width: 100%;
+    padding: 28px;
+    margin-bottom: 20px;
+    border: none;
+    border-radius: 12px;
+    font-size: 34px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.mode-button:hover {
+    transform: scale(1.02);
+}
+
+.random {
+    background: #2563eb;
+    color: white;
+}
+
+.bigsix {
+    background: #dc2626;
+    color: white;
+}
+
+.mode-description {
+    font-size: 22px;
+    margin-top: 8px;
+    margin-bottom: 30px;
+    color: #cbd5e1;
+}
+
+.season-info {
+    margin-top: 40px;
+    font-size: 22px;
+    color: #94a3b8;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="card">
+
+<h1>⚽ Lineup Legends</h1>
+
+<div class="subtitle">
+    Name every starter from a real Premier League match.
+</div>
+
+<form action="/play/random">
+
+<button
+    class="mode-button random"
+    type="submit">
+
+    🎲 Random Match
+
+</button>
+
+</form>
+
+<div class="mode-description">
+    Any Premier League fixture from 2016/17 to 2024/25
+</div>
+
+<form action="/play/bigsix">
+
+<button
+    class="mode-button bigsix"
+    type="submit">
+
+    🔥 Big Six Matchup
+
+</button>
+
+</form>
+
+<div class="mode-description">
+    Arsenal, Chelsea, Liverpool, Manchester City,
+    Manchester United and Tottenham only
+</div>
+
+<div class="season-info">
+    Premier League Seasons 2016/17 - 2024/25
+</div>
+
+</div>
+
+</div>
+
+</body>
+</html>
