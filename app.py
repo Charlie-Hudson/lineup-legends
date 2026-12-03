@@ -1,6 +1,7 @@
 import os
 import random
 import requests
+import unicodedata
 
 from datetime import datetime
 
@@ -75,6 +76,18 @@ TEAM_COLOURS = {
 }
 
 
+def normalise_text(text):
+
+    return "".join(
+        char
+        for char in unicodedata.normalize(
+            "NFD",
+            text
+        )
+        if unicodedata.category(char) != "Mn"
+    ).lower()
+
+
 def get_display_name(full_name):
 
     parts = full_name.split()
@@ -87,13 +100,19 @@ def get_display_name(full_name):
 
 def player_matches(guess, player_name):
 
-    guess = guess.strip().lower()
+    guess = normalise_text(
+        guess.strip()
+    )
 
-    parts = player_name.lower().replace(".", "").split()
+    parts = normalise_text(
+        player_name
+    ).replace(".", "").split()
 
     valid_names = set()
 
-    valid_names.add(" ".join(parts))
+    valid_names.add(
+        " ".join(parts)
+    )
 
     for part in parts:
 
@@ -101,7 +120,9 @@ def player_matches(guess, player_name):
             valid_names.add(part)
 
     if len(parts) >= 3:
-        valid_names.add(" ".join(parts[1:]))
+        valid_names.add(
+            " ".join(parts[1:])
+        )
 
     return guess in valid_names
 
@@ -263,7 +284,6 @@ def play_bigsix():
 def game():
 
     if "match" not in session:
-
         return redirect("/")
 
     guess = ""
