@@ -764,7 +764,7 @@ def fill_missing_nationalities(conn, data_dir, kaggle_path=None):
       2. Anyone else: the only Transfermarkt player with exactly that
          name.
 
-    Each uses citizenship, or country of birth if that's missing.
+    Each uses Transfermarkt's citizenship (never country of birth).
     Players who retired before 2012/13 often aren't in Transfermarkt's
     list at all, so some stay without one. Returns (found, missing).
     """
@@ -797,10 +797,7 @@ def fill_missing_nationalities(conn, data_dir, kaggle_path=None):
     for row in import_transfermarkt.read_csv(
         os.path.join(data_dir, "players.csv.gz")
     ):
-        country = (
-            (row.get("country_of_citizenship") or "").strip() or
-            (row.get("country_of_birth") or "").strip()
-        )
+        country = (row.get("country_of_citizenship") or "").strip()
 
         if not country:
             continue
