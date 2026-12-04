@@ -2402,3 +2402,227 @@ input {
 @media (prefers-reduced-motion: reduce) {
     .hint-tip { animation: none; }
 }
+
+/* ------------------------------------------------------------------
+   Match intro. Tapping Daily, Random or Big Six grows that tile to fill
+   the screen (.tile-grow), then the game page opens behind a full screen
+   match reveal (.match-intro) that fades away after about 3 seconds.
+   ------------------------------------------------------------------ */
+
+.tile-grow {
+    position: fixed;
+    z-index: 300;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+        opacity 0.12s ease,
+        left 0.38s cubic-bezier(0.6, 0, 0.2, 1) 0.06s,
+        top 0.38s cubic-bezier(0.6, 0, 0.2, 1) 0.06s,
+        width 0.38s cubic-bezier(0.6, 0, 0.2, 1) 0.06s,
+        height 0.38s cubic-bezier(0.6, 0, 0.2, 1) 0.06s,
+        border-radius 0.38s ease 0.06s;
+}
+
+/* Fades to the page background, which is where the match reveal starts */
+.tile-grow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--bg);
+    opacity: 0;
+    transition: opacity 0.22s ease 0.26s;
+}
+
+.tile-grow.go {
+    opacity: 1;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    border-radius: 0 !important;
+}
+
+.tile-grow.go::after {
+    opacity: 1;
+}
+
+.match-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--bg);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    animation: intro-out 0.45s ease 2.9s forwards;
+}
+
+.match-intro.skip {
+    animation: intro-out 0.22s ease forwards;
+}
+
+/* Team colour panels sweeping in from each side */
+.mi-side {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 58%;
+    background: var(--home);
+    opacity: 0.6;
+    animation: intro-from-left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both;
+}
+
+.mi-side.home {
+    left: 0;
+    clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%);
+}
+
+.mi-side.away {
+    right: 0;
+    background: var(--away);
+    clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%);
+    animation-name: intro-from-right;
+    animation-delay: 0.65s;
+}
+
+/* Darkens the middle so names stay readable on any kit colour */
+.match-intro::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(closest-side, rgba(8, 19, 14, 0.78), rgba(8, 19, 14, 0.2));
+    pointer-events: none;
+}
+
+.mi-stack {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(2px, 1vh, 10px);
+    max-width: 100%;
+    padding: 0 16px;
+    text-align: center;
+}
+
+.mi-kicker {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brand);
+    animation: intro-fade 0.4s ease both;
+}
+
+.mi-team {
+    font-size: clamp(40px, min(12vw, 11vh), 112px);
+    line-height: 0.95;
+    overflow-wrap: anywhere;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+}
+
+/* Kit colour bar under each name */
+.mi-team::after {
+    content: "";
+    display: block;
+    width: 55%;
+    height: 5px;
+    margin: 6px auto 0;
+    border-radius: 3px;
+    background: var(--home);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+    animation: intro-bar 0.4s ease 0.45s both;
+}
+
+.mi-team.home {
+    animation: intro-from-left 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.15s both;
+}
+
+.mi-team.away {
+    animation: intro-from-right 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.8s both;
+}
+
+.mi-team.away::after {
+    background: var(--away);
+    animation-delay: 1.1s;
+}
+
+.mi-v {
+    font-size: clamp(26px, 5vh, 48px);
+    line-height: 1;
+    color: var(--brand);
+    animation: intro-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.55s both;
+}
+
+.mi-meta {
+    color: var(--muted);
+    font-size: clamp(14px, 2.2vh, 18px);
+    font-weight: 600;
+}
+
+.mi-date {
+    margin-top: clamp(6px, 2vh, 18px);
+    animation: intro-rise 0.4s ease 1.3s both;
+}
+
+.mi-score {
+    font-size: clamp(44px, 9vh, 88px);
+    line-height: 1;
+    color: var(--text);
+    animation: intro-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) 1.5s both;
+}
+
+.mi-ground {
+    animation: intro-rise 0.4s ease 1.75s both;
+}
+
+.mi-skip {
+    position: absolute;
+    z-index: 1;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    opacity: 0.7;
+    animation: intro-fade 0.4s ease 0.9s both;
+}
+
+@keyframes intro-out {
+    to { opacity: 0; visibility: hidden; }
+}
+
+@keyframes intro-fade {
+    from { opacity: 0; }
+}
+
+@keyframes intro-from-left {
+    from { opacity: 0; transform: translateX(-60%); }
+}
+
+@keyframes intro-from-right {
+    from { opacity: 0; transform: translateX(60%); }
+}
+
+@keyframes intro-pop {
+    from { opacity: 0; transform: scale(2.2); }
+}
+
+@keyframes intro-rise {
+    from { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes intro-bar {
+    from { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .match-intro,
+    .tile-grow { display: none; }
+}

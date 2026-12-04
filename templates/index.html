@@ -103,6 +103,46 @@
 </div>
 {% endif %}
 
+{% if intro %}
+{#
+  Match reveal: plays once when a fresh match starts (never on a guess
+  reload). Home team, "v", away team, then score, date and stadium, then
+  it fades away to uncover the game. A tap or any key skips it. Hidden
+  for players who ask their device for less motion.
+#}
+{% set ns = namespace(home="#c8f53c", away="#c8f53c") %}
+{% for team in match.teams %}
+    {% set kit = team.shirt_colour if team.shirt_colour | upper != "#FF00FF" else "#c8f53c" %}
+    {% if team.name == match.home_team %}{% set ns.home = kit %}{% elif team.name == match.away_team %}{% set ns.away = kit %}{% endif %}
+{% endfor %}
+<div class="match-intro" id="match-intro" style="--home: {{ ns.home }}; --away: {{ ns.away }};" aria-hidden="true">
+    <div class="mi-side home"></div>
+    <div class="mi-side away"></div>
+    <div class="mi-stack">
+        <div class="mi-kicker">{{ chip }}</div>
+        <div class="mi-team home display">{{ match.home_team }}</div>
+        <div class="mi-v display">v</div>
+        <div class="mi-team away display">{{ match.away_team }}</div>
+        <div class="mi-meta mi-date">{{ match.date }}</div>
+        <div class="mi-score display">{{ match.score | replace(" - ", "–") }}</div>
+        <div class="mi-meta mi-ground">🏟️ {{ match.stadium }}</div>
+    </div>
+    <div class="mi-skip">Tap to skip</div>
+</div>
+<script>
+(function () {
+    var intro = document.getElementById("match-intro");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { intro.remove(); return; }
+    function gone() { if (intro.isConnected) intro.remove(); }
+    function skip() { intro.classList.add("skip"); setTimeout(gone, 250); }
+    intro.addEventListener("animationend", function (e) { if (e.target === intro) gone(); });
+    intro.addEventListener("pointerdown", skip);
+    // Typing skips it too, and the letter still lands in the guess box
+    document.addEventListener("keydown", skip, { once: true });
+})();
+</script>
+{% endif %}
+
 {% if hints_allowed %}{{ hint_sheet(hints_used, daily) }}{% endif %}
 
 {% if show_hint_tip %}
