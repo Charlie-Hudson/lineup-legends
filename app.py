@@ -679,15 +679,17 @@ def daily_share_text(match, daily, found_players, streak=0, hints_used=0):
 
     found = daily_found_count(match, found_players)
 
+    # The score itself goes in the challenge line under the grid; the top
+    # line just adds whether they gave up or used hints
+    extras = []
+    if daily.get("gave_up") and found < 22:
+        extras.append("🏳️ gave up")
+    if hints_used:
+        extras.append(f"💡 {hints_used} hint{'s' if hints_used != 1 else ''}")
+
     lines = [
-        f"⚽ Lineup Legends Daily #{daily['number']}",
-        f"{'🏆 ' if found == 22 else ''}{found}/22 "
-        f"in {len(daily['guesses'])} guesses"
-        + (" 🏳️" if daily.get("gave_up") and found < 22 else "")
-        + (
-            f" · 💡{hints_used} hint{'s' if hints_used != 1 else ''}"
-            if hints_used else ""
-        ),
+        f"⚽ Lineup Legends Daily #{daily['number']}"
+        + (" · " + " · ".join(extras) if extras else ""),
     ]
 
     # Each team in its formation, like the pitch: the home team's
@@ -722,10 +724,31 @@ def daily_share_text(match, daily, found_players, streak=0, hints_used=0):
             # Centre each line so it keeps its shape when pasted into a chat
             lines.append(SHARE_PAD * (widest - len(row)) + "".join(row))
 
+    lines.append("")
+    lines.append(share_challenge(found, len(daily["guesses"])))
+
     if streak >= 2:
-        lines.append(f"🔥 {streak} day streak")
+        lines.append(f"🔥 {streak} day streak and counting")
 
     return "\n".join(lines)
+
+
+def share_challenge(found, guesses):
+    """A line that dares friends to have a go, pitched to the score."""
+
+    if found == 22:
+        return f"🏆 I named the full lineup in {guesses} guesses. Think you can match that?"
+
+    score = f"I got {found}/22 in {guesses} {'guess' if guesses == 1 else 'guesses'}"
+
+    if found >= 18:
+        return f"🔥 {score}. So close! Can you beat me?"
+    if found >= 11:
+        return f"💪 {score}. Can you beat me?"
+    if found >= 1:
+        return f"😅 {score}. Can you beat me?"
+
+    return "🙈 I didn't get a single one! Surely you can beat me?"
 
 
 def daily_found_count(match, found_players):
