@@ -24,7 +24,7 @@
     {% do counts.append(c.n) %}
 {% endfor %}
 
-<div class="team-tabs" role="tablist">
+<div class="team-tabs" role="tablist" data-match="{{ match.id or (match.home_team ~ '-' ~ match.away_team ~ '-' ~ match.date) }}" data-just="{{ active.just }}">
 {% for team in match.teams %}
     <button type="button" class="team-tab {% if loop.index0 == active.index %}active{% endif %}{% if loop.index0 == active.just and counts[loop.index0] == 11 %} xi-done{% endif %}" data-tab="{{ loop.index0 }}" role="tab" style="--kit: {{ team.shirt_colour }}">
         <span class="kit-dot" style="--kit: {{ team.shirt_colour }}"></span>
@@ -108,17 +108,43 @@
 {% macro tabs_script() %}
 <script>
 // Phones show one pitch at a time; these tabs switch between them.
-document.querySelectorAll(".team-tab").forEach(function (tab) {
-    tab.addEventListener("click", function () {
-        var index = tab.dataset.tab;
+// Every guess or hint reloads the page, so the chosen tab is remembered
+// for this match and shown again after the reload. A correct guess still
+// jumps to the team of the player just found.
+(function () {
+    var bar = document.querySelector(".team-tabs");
+    if (!bar) return;
+    var key = "ll-tab:" + location.pathname + ":" + (bar.dataset.match || "");
+
+    function show(index) {
+        index = String(index);
+        if (!document.querySelector('.board[data-board="' + index + '"]')) return;
         document.querySelectorAll(".team-tab").forEach(function (t) {
-            t.classList.toggle("active", t === tab);
+            t.classList.toggle("active", t.dataset.tab === index);
         });
         document.querySelectorAll(".board").forEach(function (b) {
             b.classList.toggle("active", b.dataset.board === index);
         });
+    }
+    function save(index) {
+        try { sessionStorage.setItem(key, String(index)); } catch (e) {}
+    }
+
+    if (bar.dataset.just !== "-1") {
+        save(bar.dataset.just);
+    } else {
+        var saved = null;
+        try { saved = sessionStorage.getItem(key); } catch (e) {}
+        if (saved !== null) show(saved);
+    }
+
+    document.querySelectorAll(".team-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+            show(tab.dataset.tab);
+            save(tab.dataset.tab);
+        });
     });
-});
+})();
 </script>
 {% endmacro %}
 
