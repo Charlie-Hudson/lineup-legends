@@ -1575,3 +1575,137 @@ input {
 .end-actions form {
     display: contents;
 }
+
+.perks {
+    list-style: none;
+    margin: 12px 0 16px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+}
+
+.perks li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    line-height: 1.35;
+}
+
+.perks span {
+    font-size: 20px;
+    line-height: 1.1;
+}
+
+.signup-card .small {
+    margin: 12px 0 0;
+}
+
+.signup-card a:not(.btn) {
+    color: var(--brand);
+}
+
+/* ---------- friends ---------- */
+
+.friends-panel h1 {
+    font-size: clamp(30px, 5vh, 48px);
+}
+
+.friends-panel .scroll-list .day {
+    flex-wrap: wrap;
+}
+
+.friends-panel .day-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.day.highlight {
+    border-color: rgba(200, 245, 60, 0.55);
+    background: rgba(200, 245, 60, 0.07);
+}
+
+.muted-row {
+    opacity: 0.7;
+}
+
+.row-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.row-actions form {
+    margin: 0;
+}
+
+.challenge-form {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.mode-select {
+    padding: 7px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 14px;
+}
+
+.more {
+    position: relative;
+}
+
+.more summary {
+    list-style: none;
+}
+
+.more summary::-webkit-details-marker {
+    display: none;
+}
+
+.more[open] {
+    display: flex;
+    gap: 6px;
+}
+
+.more-menu {
+    display: flex;
+    gap: 6px;
+}
+
+.note {
+    color: var(--brand);
+    text-align: center;
+    font-weight: 700;
+}
+
+.badge {
+    display: inline-block;
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--bad);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+}
+
+.challenge-banner {
+    display: block;
+    text-align: center;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--brand);
+    color: var(--brand-ink);
+    font-weight: 800;
+    text-decoration: none;
+    flex-shrink: 0;
+}

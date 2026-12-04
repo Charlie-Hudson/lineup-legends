@@ -19,6 +19,14 @@
         <a class="btn btn-primary btn-lg" href="/online">Back</a>
         {% else %}
         <div class="kicker" style="text-align: center;">Head to Head · {{ mode_label }}</div>
+        {% if challenged %}
+        <h1 class="display">Challenge sent to {{ challenged }}</h1>
+        <p class="lead">They'll see it on their home page and friends page. The game starts as soon as they tap Play.</p>
+        <p class="lead waiting"><span class="dot"></span> Waiting for {{ challenged }}…</p>
+        <form method="POST" action="/online/{{ code }}/leave">
+            <button class="btn btn-ghost wide" type="submit">Cancel challenge</button>
+        </form>
+        {% else %}
         <h1 class="display">Send this to a friend</h1>
         <div class="game-code display" aria-label="Game code">{{ code }}</div>
         <p class="lead">They log in, tap <strong>Play online</strong> and enter the code, or just open the link.</p>
@@ -32,6 +40,7 @@
             <button class="btn btn-ghost wide" type="submit">Cancel game</button>
         </form>
         {% endif %}
+        {% endif %}
 
     </div>
 
@@ -44,10 +53,10 @@
 (function () {
     var button = document.getElementById("share");
     var note = document.getElementById("share-note");
-    var link = button.dataset.link;
+    var link = button ? button.dataset.link : "";
     var text = "Think you know your lineups? Play me head to head on Lineup Legends. Code {{ code }}";
 
-    button.addEventListener("click", function () {
+    if (button) button.addEventListener("click", function () {
         if (navigator.share) {
             navigator.share({ title: "Lineup Legends", text: text, url: link }).catch(function () {});
         } else if (navigator.clipboard) {

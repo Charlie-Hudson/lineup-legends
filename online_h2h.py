@@ -154,17 +154,29 @@ def create():
     if mode not in rules.H2H_MODES:
         mode = "random"
 
-    state = _new_state(mode, g.user)
+    code = new_waiting_game(mode, g.user)
+
+    if code is None:
+        return redirect("/online?error=Couldn't load a match right now. Please try again.")
+
+    return redirect(f"/online/{code}")
+
+
+def new_waiting_game(mode, host):
+    """Make a game waiting for an opponent. Returns its code, or None."""
+
+    if mode not in rules.H2H_MODES:
+        mode = "random"
+
+    state = _new_state(mode, host)
 
     if state is None:
-        return redirect("/online?error=Couldn't load a match right now. Please try again.")
+        return None
 
     # Keep the database tidy; cheap enough to do here
     online_store.delete_stale_games()
 
-    code = online_store.create_game(g.user["id"], state)
-
-    return redirect(f"/online/{code}")
+    return online_store.create_game(host["id"], state)
 
 
 @bp.route("/online/join", methods=["POST"])
@@ -192,6 +204,11 @@ def join(code):
     if _my_index(game) is not None or game["status"] != "waiting":
         # Already in it, or it's started without us: the game page sorts it out
         return redirect(f"/online/{code}")
+
+    challenge = online_store.get_challenge(code)
+
+    if challenge and challenge["to_id"] != g.user["id"]:
+        return redirect("/online?error=That challenge was sent to someone else.")
 
     if request.method == "POST":
 
@@ -251,7 +268,13 @@ def play(code):
     }
 
     if game["status"] == "waiting":
-        return render_template("online_wait.html", **common)
+        challenge = online_store.get_challenge(code)
+        challenged = online_store.get_user(challenge["to_id"]) if challenge else None
+        return render_template(
+            "online_wait.html",
+            challenged=challenged["username"] if challenged else None,
+            **common,
+        )
 
     return render_template(
         "online_game.html",

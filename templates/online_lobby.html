@@ -9,6 +9,7 @@
 
     {% call topbar("/") %}
         <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+        <a class="btn btn-sm btn-ghost" href="/friends" title="Friends">👥<span class="label-long"> Friends</span></a>
         <a class="btn btn-sm btn-ghost" href="/account" title="Your account">👤<span class="label-long"> {{ current_user.username }}</span></a>
     {% endcall %}
 
