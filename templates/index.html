@@ -177,6 +177,7 @@
     var timer = null;
     var latest = 0;
     var submitting = false;
+    var accepted = false;
 
     input.addEventListener("input", function () {
         clearTimeout(timer);
@@ -189,7 +190,15 @@
         }, 350);
     });
 
-    form.addEventListener("submit", function () {
+    form.addEventListener("submit", function (event) {
+        // The name was just accepted and the page is reloading to show
+        // it, so don't send it again (that would say "Already found").
+        // An empty box is ignored too: Enter pressed just as the page
+        // reloads would otherwise replace "Correct" with a warning.
+        if (accepted || input.value.trim() === "") {
+            event.preventDefault();
+            return;
+        }
         submitting = true;
         clearTimeout(timer);
     });
@@ -208,6 +217,8 @@
                 return;
             }
             if (data.accepted) {
+                accepted = true;
+                input.value = "";
                 window.location.replace("/game");
             }
         })
