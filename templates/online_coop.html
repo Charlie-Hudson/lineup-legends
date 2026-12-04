@@ -12,7 +12,7 @@
 {% set all_found = found >= total_starters %}
 <div class="app" id="coop-app" data-version="{{ game.version }}" data-over="{{ 1 if state.game_over else 0 }}" data-left="{{ seconds_left }}">
 
-    {% call topbar("/") %}
+    {% call topbar("/", help="coop") %}
         <a class="btn btn-sm btn-ghost" href="/online" title="Online lobby">🌍<span class="label-long"> Lobby</span></a>
         {% if not state.game_over %}
         <form method="POST" action="/online/{{ code }}/leave" onsubmit="return confirm('End this game for both of you?');">

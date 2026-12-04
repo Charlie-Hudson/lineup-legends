@@ -7,7 +7,7 @@
 {% block body %}
 <div class="app">
 
-    {% call topbar("/") %}
+    {% call topbar("/", help="daily") %}
         <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
         <a class="btn btn-sm" href="/leaderboard">🏆<span class="label-long"> Leaderboard</span></a>
         <a class="btn btn-sm btn-primary" href="/daily">📅<span class="label-long"> Today's challenge</span><span class="label-short"> Today</span></a>

@@ -10,7 +10,7 @@
 {% set just_found = state.last_found if last.startswith("✅") else none %}
 <div class="app">
 
-    {% call topbar("/h2h/quit", "⚔️ Head to Head · " ~ mode_label) %}
+    {% call topbar("/h2h/quit", "⚔️ Head to Head · " ~ mode_label, help="h2h") %}
         <a class="btn btn-sm btn-ghost" href="/h2h/quit" title="Main menu">🏠<span class="label-long"> Menu</span></a>
         <a class="btn btn-sm btn-primary" href="/h2h/rematch">🔁<span class="label-long"> {% if state.game_over %}Rematch{% else %}New match{% endif %}</span></a>
     {% endcall %}

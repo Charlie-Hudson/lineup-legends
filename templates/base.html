@@ -36,6 +36,7 @@
 </head>
 <body>
 {% block body %}{% endblock %}
+{% from "_help.html" import help_overlay %}{{ help_overlay() }}
 {% block scripts %}{% endblock %}
 <script>
 // Show/hide button on every password box, so typos can be spotted

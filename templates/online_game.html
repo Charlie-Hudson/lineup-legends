@@ -11,7 +11,7 @@
 {% set them = state.players[1 - me] %}
 <div class="app">
 
-    {% call topbar("/online", "🌍 Online · " ~ mode_label) %}
+    {% call topbar("/online", "🌍 Online · " ~ mode_label, help="online") %}
         <a class="btn btn-sm btn-ghost" href="/online" title="Online lobby">🌍<span class="label-long"> Lobby</span></a>
         {% if not state.game_over %}
         <form method="POST" action="/online/{{ code }}/leave" onsubmit="return confirm('Give up this game? {{ them.name }} wins.');">
