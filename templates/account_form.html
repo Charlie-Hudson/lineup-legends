@@ -11,32 +11,43 @@
         <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
     {% endcall %}
 
-    <form class="card panel narrow" method="POST" style="margin: auto;">
+    <form class="card panel narrow account-form" method="POST" style="margin: auto;">
 
         <h1 class="display">{% if signing_up %}Make an account{% else %}Log in{% endif %}</h1>
-        <p class="lead">{% if signing_up %}Play head to head online against friends anywhere.{% else %}Welcome back. Log in to play online.{% endif %}</p>
+        {% if not signing_up %}<p class="lead">Welcome back. Log in to play online.</p>{% endif %}
 
         <input type="hidden" name="next" value="{{ next_url }}">
 
         <label class="field">
-            <span>Username</span>
-            <input name="username" value="{{ username }}" maxlength="20" required autofocus
+            <span>{% if signing_up %}Username{% else %}Username or email{% endif %}</span>
+            <input name="username" value="{{ form.username }}" maxlength="{% if signing_up %}20{% else %}254{% endif %}" required autofocus
                    autocomplete="username" autocapitalize="off" spellcheck="false"
                    {% if signing_up %}pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or underscores"{% endif %}>
-            {% if signing_up %}<small>Shown to your opponents. Don't use your real name.</small>{% endif %}
+            {% if signing_up %}<small>Shown to other players, so not your real name.</small>{% endif %}
         </label>
+
+        {% if signing_up %}
+        <label class="field">
+            <span>Email</span>
+            <input name="email" type="email" value="{{ form.email }}" maxlength="254" required autocomplete="email" autocapitalize="off" spellcheck="false">
+            <small>Private. Used to confirm your account and reset your password.</small>
+        </label>
+        {% endif %}
 
         <label class="field">
             <span>Password</span>
             <input name="password" type="password" required
-                   {% if signing_up %}minlength="8" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %}>
-            {% if signing_up %}<small>At least 8 characters. We can't reset it by email yet, so keep it safe.</small>{% endif %}
+                   {% if signing_up %}minlength="8" placeholder="At least 8 characters" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %}>
         </label>
 
         {% if signing_up %}
         <label class="check">
             <input type="checkbox" name="age_ok" value="1" required>
             <span>I'm 13 or older and I've read the <a href="/privacy" target="_blank">privacy page</a>.</span>
+        </label>
+        <label class="check">
+            <input type="checkbox" name="marketing" value="1" {% if form.marketing %}checked{% endif %}>
+            <span>Email me news and offers (optional, stop any time).</span>
         </label>
         {% endif %}
 
@@ -46,7 +57,7 @@
 
         <p class="lead small">
             {% if signing_up %}Already have an account? <a href="/login?next={{ next_url | urlencode }}">Log in</a>
-            {% else %}New here? <a href="/signup?next={{ next_url | urlencode }}">Make an account</a>{% endif %}
+            {% else %}<a href="/forgot">Forgot your password?</a> · New here? <a href="/signup?next={{ next_url | urlencode }}">Make an account</a>{% endif %}
         </p>
 
     </form>

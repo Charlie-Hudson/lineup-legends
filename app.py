@@ -34,7 +34,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.jinja_env.add_extension("jinja2.ext.do")
 
 # Bump to make browsers fetch the new stylesheet after a change
-ASSET_VERSION = "6"
+ASSET_VERSION = "7"
 
 
 # The site's public address, used in link previews, the sitemap and the
@@ -42,6 +42,7 @@ ASSET_VERSION = "6"
 # old onrender.com address doesn't compete with the custom domain).
 # Set SITE_URL to override it, e.g. when testing on your own computer.
 SITE_URL = os.getenv("SITE_URL", "https://lineuplegendsgame.com").rstrip("/")
+app.config["SITE_URL"] = SITE_URL
 
 
 @app.context_processor

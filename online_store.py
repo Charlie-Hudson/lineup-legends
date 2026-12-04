@@ -158,6 +158,7 @@ def delete_user(user_id):
         conn.execute(delete(friendships).where(
             or_(friendships.c.user_low == user_id, friendships.c.user_high == user_id)
         ))
+        conn.execute(delete(user_emails).where(user_emails.c.user_id == user_id))
         conn.execute(delete(users).where(users.c.id == user_id))
 
 
@@ -463,3 +464,113 @@ def count_incoming(user_id):
         ).scalar_one()
 
     return challenge_count, request_count
+
+
+# ---------- email addresses ----------
+#
+# Kept in their own table so the users table never needs changing.
+# marketing_opt_in is only ever set by the player ticking the box, and
+# marketing_changed_at records when, as proof of consent.
+
+user_emails = Table(
+    "user_emails",
+    metadata,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("email", String(254), nullable=False),
+    Column("email_key", String(254), nullable=False, unique=True),
+    Column("verified_at", Float),
+    Column("marketing_opt_in", Integer, nullable=False, default=0),
+    Column("marketing_changed_at", Float),
+    Column("updated_at", Float, nullable=False),
+)
+
+
+def get_email(user_id):
+
+    with engine().connect() as conn:
+        row = conn.execute(
+            select(user_emails).where(user_emails.c.user_id == user_id)
+        ).mappings().first()
+
+    return dict(row) if row else None
+
+
+def get_user_by_email(email):
+
+    with engine().connect() as conn:
+        row = conn.execute(
+            select(users).join(user_emails, user_emails.c.user_id == users.c.id)
+            .where(user_emails.c.email_key == email.strip().lower())
+        ).mappings().first()
+
+    return dict(row) if row else None
+
+
+def set_email(user_id, email, marketing=None):
+    """Add or change a player's email. Returns False if another account has it.
+
+    A new address always needs verifying again. marketing=None keeps the
+    current choice.
+    """
+
+    key = email.strip().lower()
+    owner = get_user_by_email(key)
+
+    if owner and owner["id"] != user_id:
+        return False
+
+    now = time.time()
+    current = get_email(user_id)
+
+    values = {"email": email.strip(), "email_key": key, "updated_at": now}
+
+    if not current or current["email_key"] != key:
+        values["verified_at"] = None
+
+    if marketing is not None and (not current or bool(current["marketing_opt_in"]) != marketing):
+        values["marketing_opt_in"] = int(marketing)
+        values["marketing_changed_at"] = now
+
+    try:
+        with engine().begin() as conn:
+            if current:
+                conn.execute(update(user_emails).where(user_emails.c.user_id == user_id).values(**values))
+            else:
+                values.setdefault("marketing_opt_in", 0)
+                conn.execute(insert(user_emails).values(user_id=user_id, **values))
+    except Exception:
+        # Another account took the address a moment ago
+        owner = get_user_by_email(key)
+        if owner and owner["id"] != user_id:
+            return False
+        raise
+
+    return True
+
+
+def mark_email_verified(user_id, email):
+    """Verify only if the address is still the one the link was sent to."""
+
+    with engine().begin() as conn:
+        result = conn.execute(
+            update(user_emails)
+            .where(user_emails.c.user_id == user_id, user_emails.c.email_key == email.lower())
+            .values(verified_at=time.time())
+        )
+
+    return result.rowcount == 1
+
+
+def set_marketing(user_id, opted_in):
+
+    with engine().begin() as conn:
+        conn.execute(
+            update(user_emails).where(user_emails.c.user_id == user_id)
+            .values(marketing_opt_in=int(opted_in), marketing_changed_at=time.time())
+        )
+
+
+def set_password(user_id, password_hash):
+
+    with engine().begin() as conn:
+        conn.execute(update(users).where(users.c.id == user_id).values(password_hash=password_hash))

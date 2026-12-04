@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}{{ heading }} · Lineup Legends{% endblock %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+    {% endcall %}
+
+    <div class="card panel narrow" style="margin: auto;">
+        <h1 class="display">{{ heading }}</h1>
+        <p class="lead">{{ text }}</p>
+        {% if post_label %}
+        <form method="POST"><button class="btn btn-primary btn-lg wide" type="submit">{{ post_label }}</button></form>
+        {% endif %}
+        {% if link %}<a class="btn btn-primary btn-lg" href="{{ link }}">{{ link_label }}</a>{% endif %}
+    </div>
+
+</div>
+{% endblock %}
