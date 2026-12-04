@@ -29,6 +29,10 @@ from accounts import login_required
 
 bp = Blueprint("online_h2h", __name__)
 
+# Online games are always head to head against another player, so the
+# single-player Daily Challenge isn't offered here
+ONLINE_MODES = {key: label for key, label in rules.H2H_MODES.items() if key != "daily"}
+
 # How often browsers check for the other player's move
 POLL_SECONDS = 1.5
 
@@ -151,7 +155,7 @@ def create():
 
     mode = request.form.get("mode", "random")
 
-    if mode not in rules.H2H_MODES:
+    if mode not in ONLINE_MODES:
         mode = "random"
 
     code = new_waiting_game(mode, g.user)
@@ -165,7 +169,7 @@ def create():
 def new_waiting_game(mode, host):
     """Make a game waiting for an opponent. Returns its code, or None."""
 
-    if mode not in rules.H2H_MODES:
+    if mode not in ONLINE_MODES:
         mode = "random"
 
     state = _new_state(mode, host)

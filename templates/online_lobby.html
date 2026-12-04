@@ -1,22 +1,22 @@
 {% extends "base.html" %}
 {% from "_topbar.html" import topbar %}
 
-{% block title %}Play online · Lineup Legends{% endblock %}
+{% block title %}Head to Head Online · Lineup Legends{% endblock %}
 {% block robots %}noindex, follow{% endblock %}
 
 {% block body %}
 <div class="app">
 
     {% call topbar("/") %}
-        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+        <a class="btn btn-sm btn-ghost" href="/multiplayer">←<span class="label-long"> Multiplayer</span></a>
         <a class="btn btn-sm btn-ghost" href="/friends" title="Friends">👥<span class="label-long"> Friends</span></a>
         <a class="btn btn-sm btn-ghost" href="/account" title="Your account">👤<span class="label-long"> {{ current_user.username }}</span></a>
     {% endcall %}
 
     <div class="card panel" style="margin: auto;">
 
-        <h1 class="display">🌍 Play online</h1>
-        <p class="lead">Start a game and send the code to a friend, or join theirs.</p>
+        <h1 class="display">⚔️ Head to Head Online</h1>
+        <p class="lead">Start a game and send a friend the code, or join theirs.</p>
 
         <div class="rules">
             <div><strong>60 seconds</strong>per guess</div>
@@ -27,12 +27,9 @@
         {% if error %}<div class="error">{{ error }}</div>{% endif %}
 
         <form method="POST" action="/online/create">
-            <p class="lead small">Start a new game</p>
-            <div class="mode-pick">
-                <button class="btn btn-primary" type="submit" name="mode" value="daily">
-                    <span>📅</span><span class="display">Daily</span><small>Today's match</small>
-                </button>
-                <button class="btn" type="submit" name="mode" value="random">
+            <p class="lead small">Pick a match to play</p>
+            <div class="mode-pick two">
+                <button class="btn btn-primary" type="submit" name="mode" value="random">
                     <span>🎲</span><span class="display">Random</span><small>Any fixture</small>
                 </button>
                 <button class="btn" type="submit" name="mode" value="bigsix">
