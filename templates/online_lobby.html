@@ -20,6 +20,7 @@
         {% if error %}<div class="error">{{ error }}</div>{% endif %}
 
         <form method="POST" action="/online/create" class="lobby-create">
+            <p class="lobby-step"><span>1</span> Create a game</p>
             <div class="kind-pick" role="radiogroup" aria-label="Game type">
                 <input type="radio" name="kind" value="h2h" id="kind-h2h" checked>
                 <label for="kind-h2h">⚔️ Head to head</label>
@@ -53,9 +54,10 @@
                     <label for="length-{{ seconds }}" {% if not seconds %}title="Unlimited"{% endif %}>{{ label }}</label>
                     {% endfor %}
                 </div>
-                <p class="time-note">∞ Unlimited has no clock, but the game ends if neither of you makes a guess for {{ idle_hours }} hours.</p>
+                <p class="time-note">∞ Unlimited: no clock, but the game ends if nobody guesses for {{ idle_hours }} hours.</p>
             </div>
 
+            <p class="time-note create-hint">Tap a match to create it and get a code to share.</p>
             <div class="mode-pick two">
                 <button class="btn btn-primary" type="submit" name="mode" value="random">
                     <span>🎲</span><span class="display">Random</span><small>Any fixture</small>
@@ -66,6 +68,7 @@
             </div>
         </form>
 
+        <p class="lobby-step"><span>2</span> Or join a friend's game</p>
         <form method="POST" action="/online/join" class="join-row">
             <input class="text-input code-input" name="code" maxlength="8" placeholder="Friend's code"
                    autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code">
