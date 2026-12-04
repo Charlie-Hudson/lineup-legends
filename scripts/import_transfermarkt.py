@@ -4,6 +4,9 @@ Build the Lineup Legends match database from transfermarkt-datasets.
     python scripts/import_transfermarkt.py                  # download and build
     python scripts/import_transfermarkt.py --data-dir dl    # reuse files already in dl/
     python scripts/import_transfermarkt.py --db other.db    # write somewhere else
+    python scripts/import_transfermarkt.py --kaggle database.sqlite
+        # also add 2008/09 to 2012/13 from the Kaggle European Soccer
+        # Database (see scripts/import_kaggle.py)
     python scripts/import_transfermarkt.py --nationalities-only
         # only add players' nationalities (for hints) to the existing
         # database; matches and lineups are left exactly as they are
@@ -35,8 +38,10 @@ sys.path.insert(
     0,
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 )
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import database  # noqa: E402
+import import_kaggle  # noqa: E402
 
 # Some antivirus tools (e.g. Norton) re-sign HTTPS traffic with their own
 # certificate. truststore makes Python trust the Windows/macOS certificate
@@ -453,6 +458,11 @@ def main():
         help="folder for the downloaded CSV files (default: a temp folder)"
     )
     parser.add_argument(
+        "--kaggle",
+        help="Kaggle European Soccer Database file (database.sqlite), "
+             "to add 2008/09 to 2012/13"
+    )
+    parser.add_argument(
         "--nationalities-only",
         action="store_true",
         help="only add nationalities to the existing database"
@@ -487,6 +497,17 @@ def main():
     database.init_db(conn)
 
     total, complete = build(conn, data_dir)
+
+    if args.kaggle:
+        try:
+            import_kaggle.run(conn, args.kaggle)
+        except import_kaggle.CheckFailed as error:
+            conn.close()
+            os.remove(building)
+            raise SystemExit(f"\n{error}")
+        total, complete = conn.execute(
+            "SELECT COUNT(*), SUM(lineup_status = 'complete') FROM matches"
+        ).fetchone()
 
     print_summary(conn)
     conn.execute("VACUUM")
