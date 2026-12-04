@@ -269,6 +269,17 @@ p {
 
 /* ---- head to head ---- */
 
+.timer {
+    font-size: 44px;
+    font-weight: bold;
+    margin: 10px 0 0 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.timer.low {
+    color: #ef4444;
+}
+
 .mode-tag {
     color: #94a3b8;
     font-size: 20px;
@@ -419,6 +430,8 @@ vs
     {{ state.players[state.turn].name }}'s turn
 </div>
 
+<div class="timer" id="timer">⏱ {{ seconds_left }}s</div>
+
 <form method="POST" class="guess-form">
 
 <input
@@ -434,6 +447,32 @@ vs
 </button>
 
 </form>
+
+<form method="POST" id="timeout-form">
+    <input type="hidden" name="timeout" value="1">
+</form>
+
+<script>
+(function () {
+    var left = {{ seconds_left }};
+    var el = document.getElementById("timer");
+    var deadline = Date.now() + left * 1000;
+
+    function tick() {
+        left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        el.textContent = "⏱ " + left + "s";
+        el.classList.toggle("low", left <= 10);
+
+        if (left <= 0) {
+            document.getElementById("timeout-form").submit();
+            return;
+        }
+        setTimeout(tick, 250);
+    }
+
+    tick();
+})();
+</script>
 
 {% endif %}
 

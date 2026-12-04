@@ -10,9 +10,15 @@ First player to lose all their lives loses. If every starter is found
 before that, the player with the most lives left wins. Level on lives:
 most starters found wins, and if that's level too it's a draw.
 
+Each turn has a TURN_SECONDS timer. Running out of time counts as a
+wrong guess: you lose a life and the turn passes. The server checks the
+clock itself, so refreshing the page doesn't buy extra time.
+
 Works with any mode that create_match() understands, so new modes only
 need adding to H2H_MODES.
 """
+
+import time
 
 from flask import Blueprint
 from flask import redirect
@@ -22,6 +28,10 @@ from flask import session
 
 
 STARTING_LIVES = 3
+TURN_SECONDS = 60
+
+# Small allowance for page load / network lag before a guess is refused
+GRACE_SECONDS = 2
 
 # mode key -> label shown on the board
 H2H_MODES = {
@@ -85,6 +95,7 @@ def _start_game(mode, names):
         "last_result": "",
         "winner": None,
         "game_over": False,
+        "turn_started": time.time(),
     }
 
 
@@ -102,10 +113,52 @@ def _find_players(match, guess, key):
     return _find_best_matches(guess, names)
 
 
+def seconds_left(state):
+
+    elapsed = time.time() - state.get("turn_started", time.time())
+
+    return max(0, TURN_SECONDS - elapsed)
+
+
+def _turn_expired(state):
+
+    elapsed = time.time() - state.get("turn_started", time.time())
+
+    return elapsed > TURN_SECONDS + GRACE_SECONDS
+
+
+def apply_timeout(state):
+    """The current player ran out of time: lose a life, turn passes."""
+
+    if state["game_over"]:
+        return state
+
+    current = state["players"][state["turn"]]
+    current["lives"] -= 1
+
+    state["last_result"] = (
+        f"⏰ Time's up! {current['name']} loses a life."
+    )
+
+    return _end_turn(state)
+
+
+def _turn_expired_soft(state):
+    """For the browser's own time-up signal: allow a second of clock drift."""
+
+    return seconds_left(state) <= 1
+
+
 def apply_guess(state, guess):
     """Apply one guess to the game state. Returns the updated state."""
 
-    if state["game_over"] or not guess:
+    if state["game_over"]:
+        return state
+
+    if _turn_expired(state):
+        return apply_timeout(state)
+
+    if not guess:
         return state
 
     current = state["players"][state["turn"]]
@@ -158,6 +211,15 @@ def apply_guess(state, guess):
                 f"{current['name']} loses a life."
             )
 
+    return _end_turn(state)
+
+
+def _end_turn(state):
+    """Check for a winner, otherwise hand the turn to the other player."""
+
+    current = state["players"][state["turn"]]
+    match = state["match"]
+
     total_starters = sum(len(team["players"]) for team in match["teams"])
 
     if current["lives"] <= 0:
@@ -182,6 +244,7 @@ def apply_guess(state, guess):
     else:
 
         state["turn"] = 1 - state["turn"]
+        state["turn_started"] = time.time()
 
     return state
 
@@ -230,11 +293,22 @@ def h2h_game():
 
     if request.method == "POST":
 
-        guess = request.form.get("guess", "").strip()
-        session["h2h"] = apply_guess(state, guess)
+        if request.form.get("timeout"):
+            if _turn_expired_soft(state):
+                state = apply_timeout(state)
+        else:
+            guess = request.form.get("guess", "").strip()
+            state = apply_guess(state, guess)
+
+        session["h2h"] = state
 
         # Post/redirect/get so a refresh doesn't resubmit the guess
         return redirect("/h2h")
+
+    # Clock ran out while nobody was submitting (e.g. tab left open)
+    if not state["game_over"] and _turn_expired(state):
+        state = apply_timeout(state)
+        session["h2h"] = state
 
     return render_template(
         "head_to_head.html",
@@ -244,6 +318,8 @@ def h2h_game():
         lives_max=STARTING_LIVES,
         get_display_name=_get_display_name,
         build_rows=_build_rows,
+        seconds_left=int(round(seconds_left(state))),
+        turn_seconds=TURN_SECONDS,
     )
 
 
