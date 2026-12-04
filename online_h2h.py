@@ -40,6 +40,82 @@ ONLINE_MODES = {key: label for key, label in rules.H2H_MODES.items() if key != "
 # Kind of online game -> label
 KINDS = {"h2h": "Head to Head", "coop": "Co-op"}
 
+# Head to head: time per guess the host can pick, in seconds
+TURN_TIMES = [60, 5 * 60, 3600, 12 * 3600, 24 * 3600]
+DEFAULT_TURN = 60
+
+# Co-op: length of the whole game; 0 means unlimited (ends after 24 hours
+# with no guess)
+GAME_LENGTHS = [5 * 60, 10 * 60, 30 * 60, 3600, 24 * 3600, 0]
+DEFAULT_LENGTH = 10 * 60
+
+
+def duration_label(seconds, short=False):
+    """60 -> "1 min", 43200 -> "12 hours", 0 or None -> "Unlimited"."""
+
+    if not seconds:
+        return "∞" if short else "Unlimited"
+
+    if seconds < 3600:
+        minutes = int(seconds // 60)
+        return f"{minutes} min"
+
+    hours = int(seconds // 3600)
+
+    if short:
+        return f"{hours} hr"
+
+    return f"{hours} hour" + ("" if hours == 1 else "s")
+
+
+def time_left_label(seconds):
+    """Rough time left for lists: "45s", "12 min", "5h 20m"."""
+
+    seconds = int(max(0, seconds))
+
+    if seconds < 60:
+        return f"{seconds}s"
+
+    if seconds < 3600:
+        return f"{seconds // 60} min"
+
+    return f"{seconds // 3600}h {seconds % 3600 // 60:02d}m"
+
+
+def _pick(value, allowed, default):
+
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return default
+
+    return number if number in allowed else default
+
+
+def clock_text(seconds):
+    """45s, 4:59, or 11:59:59 for the game clocks."""
+
+    seconds = int(max(0, seconds))
+
+    if seconds < 60:
+        return f"{seconds}s"
+
+    if seconds < 3600:
+        return f"{seconds // 60}:{seconds % 60:02d}"
+
+    return f"{seconds // 3600}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
+
+
+def timing_label(state):
+    """What was picked, for invites and the game page."""
+
+    if kind_of(state) == "coop":
+        if coop.unlimited(state):
+            return "No time limit"
+        return f"{duration_label(coop.game_seconds(state))} game"
+
+    return f"{duration_label(rules.turn_seconds(state))} a guess"
+
 
 def kind_of(state):
     """Games made before co-op existed have no kind: they're head to head."""
@@ -69,10 +145,15 @@ def init_online_h2h(app, get_display_name, build_rows):
     _build_rows = build_rows
 
     app.register_blueprint(bp)
+    app.jinja_env.globals["clock_text"] = clock_text
 
 
-def _new_state(mode, host, guest=None, kind="h2h"):
-    """A fresh game, or None if no match could be loaded."""
+def _new_state(mode, host, guest=None, kind="h2h", timing=None):
+    """A fresh game, or None if no match could be loaded.
+
+    timing: seconds per guess (head to head) or game length (co-op, 0 for
+    unlimited). Anything not on the lists falls back to the default.
+    """
 
     match = rules._new_match(mode)
 
@@ -81,7 +162,14 @@ def _new_state(mode, host, guest=None, kind="h2h"):
 
     players = [host] + ([guest] if guest else [])
 
+    if kind == "coop":
+        length = _pick(timing, GAME_LENGTHS, DEFAULT_LENGTH)
+        clock = {"game_seconds": length or None}
+    else:
+        clock = {"turn_seconds": _pick(timing, TURN_TIMES, DEFAULT_TURN)}
+
     return {
+        **clock,
         "kind": kind,
         "mode": mode,
         "match": match,
@@ -176,11 +264,48 @@ def _expire_clock(game):
 @login_required
 def lobby():
 
+    games = online_store.recent_games(g.user["id"])
+
+    for game in games:
+        game["summary"] = _summary(game)
+
     return render_template(
         "online_lobby.html",
-        my_games=online_store.recent_games(g.user["id"]),
+        my_games=games,
+        turn_times=[(seconds, duration_label(seconds, short=True)) for seconds in TURN_TIMES],
+        game_lengths=[(seconds, duration_label(seconds, short=True)) for seconds in GAME_LENGTHS],
+        default_turn=DEFAULT_TURN,
+        default_length=DEFAULT_LENGTH,
+        idle_hours=coop.IDLE_SECONDS // 3600,
         error=request.args.get("error", ""),
     )
+
+
+def _summary(game):
+    """One line for "Your games": whose turn it is and how long is left."""
+
+    state = game["state"]
+
+    if game["status"] == "waiting":
+        return timing_label(state)
+
+    if kind_of(state) == "coop":
+        found = f"{len(state['found_by'])}/{coop.total_starters(state)} found"
+        if coop.unlimited(state):
+            return f"{found} · guess within {time_left_label(coop.seconds_left(state))}"
+        return f"{found} · {time_left_label(coop.seconds_left(state))} left"
+
+    me = None
+    for index, player in enumerate(state["players"]):
+        if player["user_id"] == g.user["id"]:
+            me = index
+
+    left = time_left_label(rules.seconds_left(state))
+
+    if state["turn"] == me:
+        return f"Your turn · {left} left"
+
+    return f"{state['players'][state['turn']]['name']}'s turn · {left} left"
 
 
 @bp.route("/online/create", methods=["POST"])
@@ -189,8 +314,9 @@ def create():
 
     mode = request.form.get("mode", "random")
     kind = request.form.get("kind", "h2h")
+    timing = request.form.get("length" if kind == "coop" else "turn")
 
-    code = new_waiting_game(mode, g.user, kind)
+    code = new_waiting_game(mode, g.user, kind, timing)
 
     if code is None:
         return redirect("/online?error=Couldn't load a match right now. Please try again.")
@@ -198,13 +324,13 @@ def create():
     return redirect(f"/online/{code}")
 
 
-def new_waiting_game(mode, host, kind="h2h"):
+def new_waiting_game(mode, host, kind="h2h", timing=None):
     """Make a game waiting for a second player. Returns its code, or None."""
 
     if mode not in ONLINE_MODES:
         mode = "random"
 
-    state = _new_state(mode, host, kind=_clean_kind(kind))
+    state = _new_state(mode, host, kind=_clean_kind(kind), timing=timing)
 
     if state is None:
         return None
@@ -273,6 +399,9 @@ def join(code):
         mode_label=rules.H2H_MODES.get(game["state"]["mode"], ""),
         kind=kind_of(game["state"]),
         kind_label=KINDS[kind_of(game["state"])],
+        timing=timing_label(game["state"]),
+        state=game["state"],
+        idle_hours=coop.IDLE_SECONDS // 3600,
     )
 
 
@@ -304,6 +433,8 @@ def play(code):
         "mode_label": rules.H2H_MODES.get(state["mode"], state["mode"]),
         "kind": kind_of(state),
         "kind_label": KINDS[kind_of(state)],
+        "timing": timing_label(state),
+        "idle_hours": coop.IDLE_SECONDS // 3600,
         "poll_seconds": POLL_SECONDS,
     }
 
@@ -324,6 +455,7 @@ def play(code):
             build_rows=_build_rows,
             seconds_left=int(round(coop.seconds_left(state))),
             total_starters=coop.total_starters(state),
+            unlimited=coop.unlimited(state),
             **common,
         )
 
@@ -402,9 +534,10 @@ def _coop_guess(code, text):
         return redirect(f"/online/{code}")
 
     return jsonify({
-        "accepted": outcome["changed"] and text != "",
+        "accepted": outcome["message"].startswith(("✅", "🎉")),
         "message": outcome["message"],
         "version": game["version"] if game else None,
+        "left": int(coop.seconds_left(game["state"])) if game else None,
     })
 
 
@@ -490,7 +623,14 @@ def rematch(code):
     if not first or not second:
         return redirect("/online?error=Your opponent's account no longer exists.")
 
-    state = _new_state(game["state"]["mode"], second, first, kind=kind_of(game["state"]))
+    old_state = game["state"]
+    if kind_of(old_state) == "coop":
+        timing = coop.game_seconds(old_state) or 0
+    else:
+        timing = rules.turn_seconds(old_state)
+
+    # Same match type, kind and clock as last time
+    state = _new_state(old_state["mode"], second, first, kind=kind_of(old_state), timing=timing)
 
     if state is None:
         return redirect(f"/online/{code}")

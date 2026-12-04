@@ -71,12 +71,18 @@
                     <a class="btn btn-sm" href="/online/{{ sent.game_code }}">View</a>
                     {% else %}
                     <form method="POST" action="/friends/{{ row.other_id }}/challenge" class="challenge-form">
-                        <select name="kind" class="mode-select" aria-label="Game type">
+                        <select name="kind" class="mode-select pick-kind" aria-label="Game type">
                             <option value="h2h" selected>⚔️ H2H</option>
                             <option value="coop">🤝 Co-op</option>
                         </select>
                         <select name="mode" class="mode-select" aria-label="Match type">
                             {% for key, label in modes.items() %}<option value="{{ key }}" {% if key == "random" %}selected{% endif %}>{{ label.split(" ")[0] }}</option>{% endfor %}
+                        </select>
+                        <select name="turn" class="mode-select pick-turn" aria-label="Time per guess">
+                            {% for seconds, label in turn_times %}<option value="{{ seconds }}" {% if seconds == default_turn %}selected{% endif %}>⏱ {{ label }}</option>{% endfor %}
+                        </select>
+                        <select name="length" class="mode-select pick-length" aria-label="Game length">
+                            {% for seconds, label in game_lengths %}<option value="{{ seconds }}" {% if seconds == default_length %}selected{% endif %}>⏱ {{ label }}</option>{% endfor %}
                         </select>
                         <button class="btn btn-sm btn-primary" type="submit" title="Send challenge">Send</button>
                     </form>

@@ -1915,6 +1915,8 @@ input {
     font-size: 13px;
     color: var(--muted);
     margin: 8px 0 0;
+}
+
 /* ---------- daily leaderboard and stats ---------- */
 
 .seg-row {
@@ -2067,6 +2069,7 @@ input {
     .stats.five .stat-label {
         font-size: 10px;
     }
+}
 
 .mode-pick.two {
     grid-template-columns: repeat(2, 1fr);
@@ -2143,17 +2146,161 @@ input {
     gap: 10px;
 }
 
-.lobby-create .rules-coop,
-.lobby-create:has(#kind-coop:checked) .rules-h2h {
+.lobby-create .opt-coop,
+.lobby-create:has(#kind-coop:checked) .opt-h2h {
     display: none;
 }
 
-.lobby-create:has(#kind-coop:checked) .rules-coop {
-    display: grid;
+.lobby-create:has(#kind-coop:checked) .opt-coop {
+    display: flex;
+}
+
+.opt-h2h,
+.opt-coop {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rules.two {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+/* Time per guess / game length: a row of small chips */
+.time-pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.time-pick .time-label {
+    width: 100%;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.time-pick input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.time-pick label {
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.time-pick input:checked + label {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #0b1a10;
+}
+
+.time-pick input:focus-visible + label {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.time-note {
+    margin: 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.chip.your-turn {
+    background: var(--brand);
+    color: #0b1a10;
 }
 
 /* Co-op page: the live parts are refreshed in place, without a box of their own */
 #live-top,
 #live-bottom {
     display: contents;
+}
+
+.timer-note {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+}
+
+/* Friends: show the clock choice that fits the game type */
+.challenge-form .pick-length,
+.challenge-form:has(.pick-kind option[value="coop"]:checked) .pick-turn {
+    display: none;
+}
+
+.challenge-form:has(.pick-kind option[value="coop"]:checked) .pick-length {
+    display: inline-block;
+}
+
+.time-pick label {
+    padding: 4px 8px;
+}
+
+@media (max-width: 400px) {
+    .time-pick {
+        gap: 3px;
+    }
+
+    .time-pick label {
+        padding: 4px 5px;
+        font-size: 12px;
+    }
+}
+
+.lobby-panel h1 {
+    font-size: clamp(26px, 4.6vh, 44px);
+    white-space: nowrap;
+}
+
+.lobby-panel .my-games {
+    max-height: 104px;
+    overflow-y: auto;
+}
+
+/* Short phones: the chips and switch say enough, and your games scroll */
+@media (max-height: 700px) {
+    .lobby-create .rules {
+        display: none !important;
+    }
+
+    .lobby-panel .my-games {
+        max-height: 50px;
+    }
+}
+
+/* Online lobby: numbered steps, so creating a game is obvious */
+.lobby-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: 800;
+    font-size: 15px;
+}
+
+.lobby-step span {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--brand);
+    color: #0b1a10;
+    font-size: 13px;
+}
+
+.create-hint {
+    color: var(--text);
 }
