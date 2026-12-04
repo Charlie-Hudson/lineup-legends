@@ -1,3 +1,4 @@
+import hashlib
 import os
 import random
 import secrets
@@ -15,6 +16,8 @@ from flask import redirect
 from flask import request
 
 from dotenv import load_dotenv
+
+import database
 
 load_dotenv()
 
@@ -260,12 +263,12 @@ def positions_from_formation(formation, player_count):
     return positions
 
 
-def create_match(mode):
+def match_from_api(mode, max_attempts=10):
 
-    fixture = None
-    lineups = []
+    # Fallback for when the database has no playable matches yet.
+    # Capped so a quota error or empty response can't loop forever.
 
-    while len(lineups) != 2:
+    for _ in range(max_attempts):
 
         selected_season = random.choice(
             AVAILABLE_SEASONS
@@ -277,98 +280,143 @@ def create_match(mode):
             params={
                 "league": 39,
                 "season": selected_season
-            }
+            },
+            timeout=15
         )
 
-        fixtures = response.json()["response"]
+        fixtures = response.json().get("response") or []
+
+        if mode == "bigsix":
+            fixtures = [
+                f for f in fixtures
+                if f["teams"]["home"]["name"] in BIG_SIX
+                and f["teams"]["away"]["name"] in BIG_SIX
+            ]
 
         if not fixtures:
             continue
 
         fixture = random.choice(fixtures)
 
-        if mode == "bigsix":
-
-            home_team = fixture["teams"]["home"]["name"]
-            away_team = fixture["teams"]["away"]["name"]
-
-            if (
-                home_team not in BIG_SIX or
-                away_team not in BIG_SIX
-            ):
-                continue
-
-        fixture_id = fixture["fixture"]["id"]
-
         lineup_response = requests.get(
             "https://v3.football.api-sports.io/fixtures/lineups",
             headers=headers,
             params={
-                "fixture": fixture_id
-            }
+                "fixture": fixture["fixture"]["id"]
+            },
+            timeout=15
         )
 
-        lineups = lineup_response.json()["response"]
+        lineups = lineup_response.json().get("response") or []
 
-    session["match"] = build_match(
-        fixture,
-        lineups
+        if len(lineups) != 2:
+            continue
+
+        return match_from_api_data(
+            fixture,
+            lineups
+        )
+
+    return None
+
+
+def match_from_api_data(fixture, lineups):
+
+    return {
+        "home_team": fixture["teams"]["home"]["name"],
+        "away_team": fixture["teams"]["away"]["name"],
+        "home_goals": fixture["goals"]["home"],
+        "away_goals": fixture["goals"]["away"],
+        "venue": fixture["fixture"]["venue"]["name"],
+        "kickoff": fixture["fixture"]["date"],
+        "season": fixture["league"]["season"],
+        "teams": [
+            {
+                "name": team["team"]["name"],
+                "formation": team["formation"],
+                "players": [
+                    {
+                        "name": p["player"]["name"],
+                        "grid": p["player"]["grid"]
+                    }
+                    for p in team["startXI"]
+                ],
+                "substitutes": [
+                    p["player"]["name"]
+                    for p in team["substitutes"]
+                ]
+            }
+            for team in lineups
+        ]
+    }
+
+
+def match_from_database(mode):
+
+    if not os.path.exists(database.DB_PATH):
+        return None
+
+    conn = database.connect()
+
+    try:
+        return database.random_match(
+            conn,
+            BIG_SIX if mode == "bigsix" else None
+        )
+    finally:
+        conn.close()
+
+
+def create_match(mode):
+
+    match = (
+        match_from_database(mode)
+        or match_from_api(mode)
     )
+
+    if match is None:
+        return False
+
+    session["match"] = build_match(match)
 
     session["found_players"] = []
     session["mode"] = mode
 
+    return True
 
-def build_match(fixture, lineups):
+
+def build_match(match):
+    """Turn a match from the database or the API into what the game shows."""
 
     teams = []
 
-    for team in lineups:
-
-        team_name = team["team"]["name"]
+    for team in match["teams"]:
 
         colours = TEAM_COLOURS.get(
-            team_name,
+            team["name"],
             {
                 "shirt": "#FF00FF",
                 "text": "#FFFFFF"
             }
         )
 
-        players = []
-
-        for player in team["startXI"]:
-
-            players.append({
-                "name": player["player"]["name"],
-                "grid": player["player"]["grid"]
-            })
-
-        substitutes = []
-
-        for player in team["substitutes"]:
-
-            substitutes.append(
-                player["player"]["name"]
-            )
-
         teams.append({
-            "name": team_name,
+            "name": team["name"],
             "formation": team["formation"],
             "shirt_colour": colours["shirt"],
             "text_colour": colours["text"],
-            "players": players,
-            "substitutes": substitutes
+            "players": team["players"],
+            "substitutes": team["substitutes"]
         })
 
     match_date = datetime.fromisoformat(
-        fixture["fixture"]["date"].replace(
+        match["kickoff"].replace(
             "Z",
             "+00:00"
         )
     )
 
-    season_start = fixture["league"]["season"]
+    season_start = match["season"]
 
     season_display = (
         f"{season_start}/"
@@ -376,13 +424,13 @@ def build_match(fixture, lineups):
     )
 
     return {
-        "home_team": fixture["teams"]["home"]["name"],
-        "away_team": fixture["teams"]["away"]["name"],
+        "home_team": match["home_team"],
+        "away_team": match["away_team"],
         "score": (
-            f"{fixture['goals']['home']} - "
-            f"{fixture['goals']['away']}"
+            f"{match['home_goals']} - "
+            f"{match['away_goals']}"
         ),
-        "stadium": fixture["fixture"]["venue"]["name"],
+        "stadium": match["venue"],
         "date": match_date.strftime(
             "%d %B %Y"
         ),
@@ -454,12 +502,13 @@ def get_season_fixtures(season):
             params={
                 "league": 39,
                 "season": season
-            }
+            },
+            timeout=15
         )
 
         fixtures = [
             fixture
-            for fixture in response.json().get("response", [])
+            for fixture in response.json().get("response") or []
             if fixture["fixture"]["status"]["short"] == "FT"
         ]
 
@@ -476,15 +525,68 @@ def get_season_fixtures(season):
     return _season_fixture_cache[season]
 
 
-def get_daily_match(day):
+def daily_pick_score(day, match_id):
+    """
+    Each match gets a score for the day, and the lowest score wins.
+    Adding more matches to the database only changes a day's pick if a
+    new match beats it, so past challenges mostly stay the same while
+    the database is still filling up.
+    """
 
-    key = day.isoformat()
+    digest = hashlib.sha256(
+        f"lineup-legends-daily-{day.isoformat()}-{match_id}".encode()
+    ).hexdigest()
 
-    if key in _daily_match_cache:
-        return _daily_match_cache[key]
+    return digest
+
+
+def daily_match_from_database(day):
+
+    if not os.path.exists(database.DB_PATH):
+        return None
+
+    conn = database.connect()
+
+    try:
+
+        sql, params = database._playable_query(
+            "m.id",
+            None
+        )
+
+        ids = [
+            row[0]
+            for row in conn.execute(sql, params).fetchall()
+        ]
+
+        if not ids:
+            return None
+
+        best_id = min(
+            ids,
+            key=lambda match_id: daily_pick_score(day, match_id)
+        )
+
+        sql, params = database._playable_query(
+            "m.*, h.name AS home_team, a.name AS away_team",
+            None
+        )
+
+        row = conn.execute(
+            sql + " AND m.id = ?",
+            params + [best_id]
+        ).fetchone()
+
+        return database.load_match(conn, row)
+
+    finally:
+        conn.close()
+
+
+def daily_match_from_api(day):
 
     rng = random.Random(
-        f"lineup-legends-daily-{key}"
+        f"lineup-legends-daily-{day.isoformat()}"
     )
 
     for _ in range(DAILY_MAX_TRIES):
@@ -505,24 +607,47 @@ def get_daily_match(day):
             headers=headers,
             params={
                 "fixture": fixture["fixture"]["id"]
-            }
+            },
+            timeout=15
         )
 
-        lineups = lineup_response.json().get("response", [])
+        lineups = lineup_response.json().get("response") or []
 
         if len(lineups) != 2:
             continue
 
-        match = build_match(
+        return match_from_api_data(
             fixture,
             lineups
         )
 
-        _daily_match_cache[key] = match
-
-        return match
-
     return None
+
+
+def get_daily_match(day):
+    """
+    Today's match comes from the database. If the database has no
+    playable matches yet, it falls back to the live API.
+    """
+
+    key = day.isoformat()
+
+    if key in _daily_match_cache:
+        return _daily_match_cache[key]
+
+    match = daily_match_from_database(day)
+
+    if match is None:
+        match = daily_match_from_api(day)
+
+    if match is None:
+        return None
+
+    match = build_match(match)
+
+    _daily_match_cache[key] = match
+
+    return match
 
 
 def daily_share_text(match, daily, found_players):
@@ -739,6 +864,8 @@ def daily_history():
         "daily_history.html",
         days=days
     )
+
+    return True
 
 
 @app.route("/")
