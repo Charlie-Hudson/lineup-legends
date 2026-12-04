@@ -21,6 +21,7 @@ need adding to H2H_MODES.
 import time
 
 from flask import Blueprint
+from flask import jsonify
 from flask import redirect
 from flask import render_template
 from flask import request
@@ -321,6 +322,36 @@ def h2h_game():
         seconds_left=int(round(seconds_left(state))),
         turn_seconds=TURN_SECONDS,
     )
+
+
+@bp.route("/h2h/check", methods=["POST"])
+def h2h_check():
+    """
+    Called while the current player is typing. If the text names exactly
+    one unfound starter (and the clock hasn't run out), the guess is played
+    as if Submit had been pressed. Anything else is ignored, so a half-typed
+    name never costs a life and no answers leak to the browser.
+    """
+
+    state = session.get("h2h")
+
+    if not state or state["game_over"] or _turn_expired(state):
+        return jsonify(accepted=False)
+
+    guess = request.form.get("guess", "").strip()
+
+    if not guess:
+        return jsonify(accepted=False)
+
+    matches = _find_players(state["match"], guess, "players")
+    unfound = [name for name in matches if name not in state["found_by"]]
+
+    if len(unfound) != 1:
+        return jsonify(accepted=False)
+
+    session["h2h"] = apply_guess(state, guess)
+
+    return jsonify(accepted=True)
 
 
 @bp.route("/h2h/quit")
