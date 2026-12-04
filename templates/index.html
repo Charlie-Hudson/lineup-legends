@@ -69,7 +69,7 @@
                 {% if found_count == 22 %}Full lineup!{% elif daily.gave_up %}Challenge over{% else %}Done{% endif %}
             </h2>
             <div class="big-score">{{ found_count }}<small>/22</small></div>
-            <div class="sub">starters found in {{ daily.guesses | length }} guesses{% if hints_used %} · 💡 {{ hints_used }} hint{{ "s" if hints_used != 1 }}{% endif %}</div>
+            <div class="sub">starters found in {{ daily.guesses | length }} {{ "guess" if daily.guesses | length == 1 else "guesses" }}{% if hints_used %} · 💡 {{ hints_used }} hint{{ "s" if hints_used != 1 }}{% endif %}</div>
             {% if stats %}
             <div class="end-streak">
                 {% if stats.streak %}🔥 {{ stats.streak }} day streak{% endif %}
