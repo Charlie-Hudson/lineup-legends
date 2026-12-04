@@ -64,6 +64,10 @@ class SpellingSlips(unittest.TestCase):
             ("Haland", "Erling Haaland"),
             ("Hojberg", "Pierre-Emile Højbjerg"),
             ("Marko Arnautovich", "Marko Arnautović"),
+            ("Alderwierald", "Toby Alderweireld"),  # 12 letters: 3 slips
+            ("Alderwerld", "Toby Alderweireld"),
+            ("Calvert Lewin", "Dominic Calvert-Lewin"),
+            ("Calvert-Lewen", "Dominic Calvert-Lewin"),
         ]:
             with self.subTest(guess=guess):
                 self.assertEqual(find_best_matches(guess, [name]), [name])
@@ -100,6 +104,42 @@ class SpellingSlips(unittest.TestCase):
         self.assertEqual(
             find_best_matches("Arnautovic", ["Marko Arnautović"], typos=False),
             ["Marko Arnautović"]
+        )
+
+
+class WhileTyping(unittest.TestCase):
+
+    def test_fully_typed_slip_is_accepted(self):
+        self.assertEqual(
+            find_best_matches("Alderwierald", ["Toby Alderweireld"], typing=True),
+            ["Toby Alderweireld"]
+        )
+        self.assertEqual(
+            find_best_matches("Arnautovich", ["Marko Arnautović"], typing=True),
+            ["Marko Arnautović"]
+        )
+
+    def test_half_typed_name_waits(self):
+        # Shorter than the name: could still be heading somewhere else
+        self.assertEqual(
+            find_best_matches("Alderweir", ["Toby Alderweireld"], typing=True),
+            []
+        )
+        self.assertEqual(
+            find_best_matches("Fernand", ["Bruno Fernandes"], typing=True),
+            []
+        )
+
+    def test_never_jumps_to_a_lookalike(self):
+        # "Semeyo" is on its way to Semenyo, so it mustn't land on Semedo
+        starters = ["Antoine Semenyo", "Nélson Semedo"]
+        self.assertEqual(find_best_matches("Semeyo", starters, typing=True), [])
+
+    def test_start_of_a_real_name_waits(self):
+        # "Robinso" is the start of Robinson, a real player
+        self.assertEqual(
+            find_best_matches("Robinso", ["Andrew Robertson"], typing=True),
+            []
         )
 
 

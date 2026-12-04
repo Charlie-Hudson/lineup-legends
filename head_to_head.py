@@ -130,7 +130,7 @@ def _start_game(mode, names):
     return True
 
 
-def _find_players(match, guess, key, typos=True):
+def _find_players(match, guess, key, typing=False):
     """Starters (key "players") or subs the guess names. The other group
     is passed along so a spelling slip can't land on the wrong player."""
 
@@ -146,7 +146,7 @@ def _find_players(match, guess, key, typos=True):
     else:
         names, rivals = substitutes, starters
 
-    return _find_best_matches(guess, names, rivals=rivals, typos=typos)
+    return _find_best_matches(guess, names, rivals=rivals, typing=typing)
 
 
 def turn_seconds(state):

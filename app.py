@@ -219,22 +219,21 @@ def player_matches(guess, player_name):
 
 
 # Spelling slips. A guess that isn't an exact match can still count if it
-# is only a letter or two off one of the player's names, e.g. "Arnautovich"
-# for Arnautović or "Odegard" for Ødegaard. Longer names allow more slips.
+# is only a few letters off one of the player's names, e.g. "Arnautovich"
+# for Arnautović, "Odegard" for Ødegaard or "Alderwierald" for
+# Alderweireld. Longer names allow more slips: about one per four letters.
 # Short names (four letters or fewer) must be spelled right, so "Kane" can
-# never turn into "Kante". Names of 5 to 8 letters allow one slip, 9 or
-# more allow two.
+# never turn into "Kante".
+#   5 to 7 letters: 1 slip   8 to 11 letters: 2 slips   12 or more: 3 slips
+MAX_TYPOS = 3
 def allowed_typos(name):
 
     length = len(name.replace(" ", ""))
 
-    if length >= 9:
-        return 2
+    if length < 5:
+        return 0
 
-    if length >= 5:
-        return 1
-
-    return 0
+    return min(max(length // 4, 1), MAX_TYPOS)
 
 
 def typo_distance(a, b):
@@ -276,10 +275,14 @@ def typo_distance(a, b):
     return previous[-1]
 
 
-def typo_score(guess, player_name):
+def typo_score(guess, player_name, typing=False):
     """
     The fewest slips between the guess and any name the player answers to,
     or None if the guess isn't close enough to count.
+
+    With typing (the name is checked as it's typed) a guess shorter than
+    the name never counts, so "Fernand" can't jump to Fernandes while
+    someone is still typing Fernandinho.
     """
 
     guess = normalise_text(guess)
@@ -317,6 +320,9 @@ def typo_score(guess, player_name):
         )
 
         if limit == 0:
+            continue
+
+        if typing and len(guess) < len(target):
             continue
 
         distance = typo_distance(guess, target)
@@ -366,7 +372,7 @@ def known_player_names():
     return frozenset(names)
 
 
-def find_best_matches(guess, names, rivals=(), typos=True):
+def find_best_matches(guess, names, rivals=(), typos=True, typing=False):
     """
     The players in names that the guess most likely means.
 
@@ -376,9 +382,9 @@ def find_best_matches(guess, names, rivals=(), typos=True):
     exact match for a rival, or a rival is at least as close a spelling,
     nobody in names is returned.
 
-    With typos False only exact matches count. That is used while the
-    player is still typing, so a half typed name never jumps to someone
-    who merely looks similar.
+    With typos False only exact matches count. With typing (checking as
+    the player types) slips only count once the guess is at least as long
+    as the name and isn't the start of some other real player's name.
     """
 
     scored = [
@@ -404,8 +410,16 @@ def find_best_matches(guess, names, rivals=(), typos=True):
     if any(match_strength(guess, rival) > 0 for rival in rivals):
         return []
 
+    plain = normalise_text(guess)
+
     # "Matic" is a real player, so it's never read as a slip for Matip
-    if normalise_text(guess) in known_player_names():
+    if plain in known_player_names():
+        return []
+
+    if typing and any(
+        name.startswith(plain)
+        for name in known_player_names()
+    ):
         return []
 
     close = [
@@ -427,11 +441,21 @@ def find_best_matches(guess, names, rivals=(), typos=True):
         if score is not None and score <= closest:
             return []
 
-    return [
+    best = [
         name
         for score, name in close
         if score == closest
     ]
+
+    # While typing, the closest player must also be fully typed out. If
+    # not, wait: "Semeyo" is on its way to Semenyo, not a slip for Semedo.
+    if typing and any(
+        typo_score(guess, name, typing=True) is None
+        for name in best
+    ):
+        return []
+
+    return best
 
 
 # API-Football's grid ("row:col") only follows real positions from the
@@ -1812,10 +1836,9 @@ def new_starter_match(guess):
         for player in team["players"]
     ]
 
-    # Exact names only while typing: spelling slips count on Submit
     unfound = [
         name
-        for name in find_best_matches(guess, starters, typos=False)
+        for name in find_best_matches(guess, starters, typing=True)
         if name not in found_players
     ]
 
