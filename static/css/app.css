@@ -310,7 +310,7 @@ input {
 
 .mode-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: clamp(8px, 1.4vw, 14px);
 }
 
@@ -1383,9 +1383,9 @@ input {
         text-align: left;
     }
 
-    /* Mode tiles become three small squares */
+    /* Mode tiles become four small squares */
     .mode-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
     }
 
     .mode-tile {
@@ -1416,4 +1416,162 @@ input {
     .home-tagline {
         display: none;
     }
+}
+
+/* ---------- accounts and online play ---------- */
+
+.panel.narrow {
+    width: min(460px, 100%);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 700;
+}
+
+.field small,
+.small {
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.field input,
+.text-input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 2px solid var(--line);
+    background: #f8fbf6;
+    color: #0a1410;
+    font-size: 17px;
+    outline: none;
+}
+
+.field input:focus,
+.text-input:focus {
+    border-color: var(--brand);
+}
+
+.check {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.check input {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    accent-color: var(--brand);
+}
+
+.panel a:not(.btn) {
+    color: var(--brand);
+}
+
+.wide {
+    width: 100%;
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.btn-danger {
+    background: var(--bad);
+    color: #1a0505;
+    border-color: transparent;
+}
+
+.danger-zone summary {
+    cursor: pointer;
+    color: var(--muted);
+    text-align: center;
+    font-size: 14px;
+}
+
+.join-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+}
+
+.code-input {
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+}
+
+.my-games {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.my-games .day {
+    color: var(--text);
+    text-decoration: none;
+    padding: 8px 12px;
+}
+
+.my-games .day-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.game-code {
+    text-align: center;
+    font-size: clamp(52px, 10vh, 84px);
+    letter-spacing: 0.15em;
+    color: var(--brand);
+    line-height: 1;
+}
+
+.waiting,
+.waiting-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.waiting-bar {
+    min-height: 46px;
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--brand);
+    animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% { opacity: 0.25; transform: scale(0.7); }
+}
+
+.you {
+    font-family: var(--body, inherit);
+    font-size: 0.55em;
+    opacity: 0.7;
+}
+
+.topbar-actions form {
+    display: contents;
+}
+
+.end-actions form {
+    display: contents;
 }

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}Your account · Lineup Legends{% endblock %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+        <a class="btn btn-sm" href="/online">🌍<span class="label-long"> Play online</span></a>
+    {% endcall %}
+
+    <div class="card panel narrow" style="margin: auto;">
+
+        <h1 class="display">{{ user.username }}</h1>
+        <p class="lead">{{ games_played }} online {{ "game" if games_played == 1 else "games" }} finished</p>
+
+        <form method="POST" action="/logout">
+            <button class="btn btn-lg wide" type="submit">Log out</button>
+        </form>
+
+        <details class="danger-zone" {% if error %}open{% endif %}>
+            <summary>Delete my account</summary>
+            <form method="POST" class="stack">
+                <p class="muted">This deletes your account and your online games straight away. It can't be undone.</p>
+                <input class="text-input" name="password" type="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password">
+                {% if error %}<div class="error">{{ error }}</div>{% endif %}
+                <button class="btn btn-danger" type="submit">Delete forever</button>
+            </form>
+        </details>
+
+    </div>
+
+    {% include "_footer.html" %}
+
+</div>
+{% endblock %}

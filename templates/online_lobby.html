@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}Play online · Lineup Legends{% endblock %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+        <a class="btn btn-sm btn-ghost" href="/account" title="Your account">👤<span class="label-long"> {{ current_user.username }}</span></a>
+    {% endcall %}
+
+    <div class="card panel" style="margin: auto;">
+
+        <h1 class="display">🌍 Play online</h1>
+        <p class="lead">Start a game and send the code to a friend, or join theirs.</p>
+
+        <div class="rules">
+            <div><strong>60 seconds</strong>per guess</div>
+            <div><strong>3 lives</strong>wrong names and running out of time cost one</div>
+            <div><strong>Last one standing</strong>wins the match</div>
+        </div>
+
+        {% if error %}<div class="error">{{ error }}</div>{% endif %}
+
+        <form method="POST" action="/online/create">
+            <p class="lead small">Start a new game</p>
+            <div class="mode-pick">
+                <button class="btn btn-primary" type="submit" name="mode" value="daily">
+                    <span>📅</span><span class="display">Daily</span><small>Today's match</small>
+                </button>
+                <button class="btn" type="submit" name="mode" value="random">
+                    <span>🎲</span><span class="display">Random</span><small>Any fixture</small>
+                </button>
+                <button class="btn" type="submit" name="mode" value="bigsix">
+                    <span>🔥</span><span class="display">Big Six</span><small>Top clubs only</small>
+                </button>
+            </div>
+        </form>
+
+        <form method="POST" action="/online/join" class="join-row">
+            <input class="text-input code-input" name="code" maxlength="8" placeholder="Friend's code"
+                   autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code">
+            <button class="btn" type="submit">Join</button>
+        </form>
+
+        {% if my_games %}
+        <div class="my-games">
+            <p class="lead small">Your games</p>
+            {% for game in my_games %}
+            {% set names = game.state.players | map(attribute="name") | list %}
+            <a class="day" href="/online/{{ game.code }}">
+                <span class="day-info">
+                    <span class="day-title">{% if names | length > 1 %}{{ names | join(" vs ") }}{% else %}Waiting for a friend{% endif %}</span>
+                    <span class="day-detail">Code {{ game.code }}</span>
+                </span>
+                <span class="chip">{% if game.status == "waiting" %}Waiting{% else %}In play{% endif %}</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+    </div>
+
+    {% include "_footer.html" %}
+
+</div>
+{% endblock %}

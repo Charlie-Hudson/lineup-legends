@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}Join {{ host }} · Lineup Legends{% endblock %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/online">🌍<span class="label-long"> Play online</span></a>
+    {% endcall %}
+
+    <form class="card panel narrow" method="POST" style="margin: auto;">
+        <div class="kicker" style="text-align: center;">Head to Head · {{ mode_label }}</div>
+        <h1 class="display">⚔️ {{ host }} challenges you</h1>
+        <p class="lead">Take turns naming starters. 60 seconds a guess, 3 lives each. {{ host }} goes first.</p>
+        <button class="btn btn-primary btn-lg" type="submit">Join the game</button>
+        <a class="btn" href="/online">Not now</a>
+    </form>
+
+</div>
+{% endblock %}

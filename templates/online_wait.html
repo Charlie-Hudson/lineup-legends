@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}Waiting for a friend · Lineup Legends{% endblock %}
+
+{% block body %}
+{% set link = site_url ~ "/online/join/" ~ code %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/online">🌍<span class="label-long"> Play online</span></a>
+    {% endcall %}
+
+    <div class="card panel narrow" style="margin: auto;">
+
+        {% if state.game_over %}
+        <h1 class="display">Game cancelled</h1>
+        <a class="btn btn-primary btn-lg" href="/online">Back</a>
+        {% else %}
+        <div class="kicker" style="text-align: center;">Head to Head · {{ mode_label }}</div>
+        <h1 class="display">Send this to a friend</h1>
+        <div class="game-code display" aria-label="Game code">{{ code }}</div>
+        <p class="lead">They log in, tap <strong>Play online</strong> and enter the code, or just open the link.</p>
+
+        <button class="btn btn-primary btn-lg" type="button" id="share" data-link="{{ link }}">📤 Share invite link</button>
+        <div class="muted small center" id="share-note">{{ link }}</div>
+
+        <p class="lead waiting"><span class="dot"></span> Waiting for them to join…</p>
+
+        <form method="POST" action="/online/{{ code }}/leave">
+            <button class="btn btn-ghost wide" type="submit">Cancel game</button>
+        </form>
+        {% endif %}
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if not state.game_over %}
+<script>
+(function () {
+    var button = document.getElementById("share");
+    var note = document.getElementById("share-note");
+    var link = button.dataset.link;
+    var text = "Think you know your lineups? Play me head to head on Lineup Legends. Code {{ code }}";
+
+    button.addEventListener("click", function () {
+        if (navigator.share) {
+            navigator.share({ title: "Lineup Legends", text: text, url: link }).catch(function () {});
+        } else if (navigator.clipboard) {
+            navigator.clipboard.writeText(text + " " + link).then(function () {
+                note.textContent = "✓ Copied. Paste it to your friend.";
+            });
+        }
+    });
+
+    function check() {
+        fetch("/online/{{ code }}/poll", { cache: "no-store" })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data.gone || data.status !== "waiting") { location.reload(); return; }
+                setTimeout(check, {{ (poll_seconds * 1000) | int }});
+            })
+            .catch(function () { setTimeout(check, 4000); });
+    }
+    setTimeout(check, {{ (poll_seconds * 1000) | int }});
+})();
+</script>
+{% endif %}
+{% endblock %}

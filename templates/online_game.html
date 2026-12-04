@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+{% from "_pitches.html" import pitches, tabs_script, result_line, match_strip, confetti_script, overlay_script %}
+
+{% block title %}{% if my_turn %}Your turn · {% endif %}Online Head to Head · Lineup Legends{% endblock %}
+
+{% block body %}
+{% set last = state.last_result or "" %}
+{% set just_found = state.last_found if last.startswith("✅") else none %}
+{% set them = state.players[1 - me] %}
+<div class="app">
+
+    {% call topbar("/online", "🌍 Online · " ~ mode_label) %}
+        <a class="btn btn-sm btn-ghost" href="/online" title="Online lobby">🌍<span class="label-long"> Lobby</span></a>
+        {% if not state.game_over %}
+        <form method="POST" action="/online/{{ code }}/leave" onsubmit="return confirm('Give up this game? {{ them.name }} wins.');">
+            <button class="btn btn-sm" type="submit">🏳️<span class="label-long"> Give up</span></button>
+        </form>
+        {% else %}
+        <form method="POST" action="/online/{{ code }}/rematch">
+            <button class="btn btn-sm btn-primary" type="submit">🔁<span class="label-long"> Rematch</span></button>
+        </form>
+        {% endif %}
+    {% endcall %}
+
+    {{ match_strip(match) }}
+
+    <section class="duel">
+        {% for player in state.players %}
+        {% if loop.index0 == 1 %}
+        <div class="clock">
+            {% if state.game_over %}
+                <div class="turn display">Full time</div>
+            {% else %}
+                <div class="turn display p{{ state.turn }}">{% if my_turn %}Your turn{% else %}{{ state.players[state.turn].name }}'s turn{% endif %}</div>
+                <div class="timer" id="timer">{{ seconds_left }}s</div>
+            {% endif %}
+        </div>
+        {% endif %}
+        <div class="player-card p{{ loop.index0 }} {% if not state.game_over and state.turn == loop.index0 %}active{% endif %}">
+            <div class="pname display">{{ player.name }}{% if loop.index0 == me %} <small class="you">(you)</small>{% endif %}</div>
+            <div>
+                <div class="lives" aria-label="{{ player.lives }} lives left">{% for i in range(lives_max) %}{% if i < player.lives %}❤️{% else %}🖤{% endif %}{% endfor %}</div>
+                <div class="score">{{ player.found | length }} found</div>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+
+    {% if state.game_over %}
+    <div class="done-bar">
+        <span>{% if state.winner is none %}🤝 Draw{% elif state.winner == me %}🏆 You win{% else %}{{ state.players[state.winner].name }} wins{% endif %}</span>
+        <button class="btn btn-sm btn-primary" type="button" data-open-overlay>Show result</button>
+    </div>
+    {% elif my_turn %}
+    <div class="guess-bar">
+        <form method="POST" class="guess-form" action="/online/{{ code }}/guess">
+            <input class="guess-input" type="text" name="guess" placeholder="Name a starter"
+                   autocomplete="off" autocapitalize="words" spellcheck="false" autofocus aria-label="Player name">
+            <button class="btn btn-primary" type="submit">Guess</button>
+        </form>
+        <form method="POST" id="timeout-form" action="/online/{{ code }}/timeout">
+            <input type="hidden" name="timeout" value="1">
+        </form>
+    </div>
+    {% else %}
+    <div class="guess-bar waiting-bar">
+        <span class="dot"></span> {{ them.name }} is thinking…
+    </div>
+    {% endif %}
+
+    {{ result_line(last) }}
+
+    {{ pitches(match, state.found_by, state.game_over, just_found, build_rows, get_display_name, state.found_by) }}
+
+</div>
+
+{% if state.game_over %}
+<div class="overlay" id="end-overlay">
+    <div class="card end-card" role="dialog" aria-modal="true" aria-labelledby="end-title">
+        <button class="close-x" type="button" data-close-overlay aria-label="Close">×</button>
+        <div class="kicker">Online Head to Head · {{ mode_label }}</div>
+        <h2 class="display" id="end-title">
+            {% if state.winner is none %}It's a draw!{% elif state.winner == me %}🏆 You win!{% else %}{{ state.players[state.winner].name }} wins{% endif %}
+        </h2>
+        <div class="duel-result">
+            {% for player in state.players %}
+            <div class="p{{ loop.index0 }}">
+                <div class="pname">{{ player.name }}</div>
+                <div class="big-score" style="font-size: 56px;">{{ player.found | length }}</div>
+                <div class="muted">found · {{ player.lives }} {{ "life" if player.lives == 1 else "lives" }} left</div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="end-actions">
+            <form method="POST" action="/online/{{ code }}/rematch">
+                <button class="btn btn-primary btn-lg" type="submit">🔁 Rematch</button>
+            </form>
+            <button class="btn" type="button" data-close-overlay>See lineups</button>
+            <a class="btn" href="/online">Lobby</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{{ tabs_script() }}
+
+{% if state.game_over %}
+{{ overlay_script() }}
+{% if state.winner == me %}{{ confetti_script() }}{% endif %}
+{% else %}
+<script>
+(function () {
+    var left = {{ seconds_left }};
+    var el = document.getElementById("timer");
+    var deadline = Date.now() + left * 1000;
+    var myTurn = {{ "true" if my_turn else "false" }};
+
+    function tick() {
+        left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        el.textContent = left + "s";
+        el.classList.toggle("low", left <= 10);
+        if (left <= 0) {
+            if (myTurn) document.getElementById("timeout-form").submit();
+            return;
+        }
+        setTimeout(tick, 250);
+    }
+
+    tick();
+})();
+</script>
+{% endif %}
+
+<script>
+// Check for the other player's move (or a rematch) and refresh when it comes
+(function () {
+    var version = {{ game.version }};
+    var wait = {{ (poll_seconds * 1000) | int }};
+
+    function check() {
+        fetch("/online/{{ code }}/poll", { cache: "no-store" })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data.gone) { location.href = "/online"; return; }
+                if (data.rematch) { location.href = "/online/" + data.rematch; return; }
+                if (data.version !== version) { location.reload(); return; }
+                setTimeout(check, document.hidden ? wait * 3 : wait);
+            })
+            .catch(function () { setTimeout(check, 4000); });
+    }
+
+    setTimeout(check, wait);
+})();
+</script>
+{% endblock %}
