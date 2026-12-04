@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Lineup Legends">
+  <path fill="#c8f53c" d="M22 6c4 4.5 16 4.5 20 0l14 7 5 14-10 4-2-5v32H15V26l-2 5-10-4 5-14z"/>
+  <path fill="#0a1410" d="M26.5 7.6c3.2 2.4 7.8 2.4 11 0L32 13z" opacity=".55"/>
+  <g fill="#0a1410">
+    <rect x="20" y="23" width="5.5" height="24" rx="1"/><rect x="20" y="41.5" width="11" height="5.5" rx="1"/>
+    <rect x="34" y="23" width="5.5" height="24" rx="1"/><rect x="34" y="41.5" width="11" height="5.5" rx="1"/>
+  </g>
+</svg>

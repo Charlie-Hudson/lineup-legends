@@ -1,64 +1,29 @@
-<!DOCTYPE html>
-<html>
-<head>
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
 
-<title>Daily Challenge - Lineup Legends</title>
+{% block title %}Daily #{{ number }} · Lineup Legends{% endblock %}
 
-<meta name="viewport" content="width=device-width, initial-scale=1">
+{% block body %}
+<div class="app">
 
-<style>
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+    {% endcall %}
 
-body {
-    margin: 0;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 16px;
-    box-sizing: border-box;
-    background: #0f172a;
-    color: white;
-    font-family: Arial, sans-serif;
-    text-align: center;
-}
+    <div class="card panel" style="margin: auto; max-width: 520px;">
+        <h1 class="display">Daily #{{ number }}</h1>
+        <p class="lead">
+            We couldn't load this challenge's match right now.
+            Please try again in a few minutes.
+        </p>
+        <div class="end-actions">
+            <a class="btn btn-primary" href="/daily/{{ day.isoformat() }}">Try again</a>
+            <a class="btn" href="/daily/history">📅 Past challenges</a>
+            <a class="btn" href="/">🏠 Main menu</a>
+        </div>
+    </div>
 
-.card {
-    background: #1e293b;
-    padding: 40px;
-    border-radius: 16px;
-    max-width: 520px;
-}
-
-a {
-    display: inline-block;
-    margin: 8px;
-    padding: 12px 22px;
-    border-radius: 8px;
-    background: #475569;
-    color: white;
-    text-decoration: none;
-    font-weight: bold;
-}
-
-</style>
-
-</head>
-
-<body>
-
-<div class="card">
-
-    <h1>📅 Daily Challenge #{{ number }}</h1>
-
-    <p>
-        We couldn't load this challenge's match right now.
-        Please try again in a few minutes.
-    </p>
-
-    <a href="/daily/{{ day.isoformat() }}">Try again</a>
-    <a href="/">Main Menu</a>
+    {% include "_footer.html" %}
 
 </div>
-
-</body>
-</html>
+{% endblock %}

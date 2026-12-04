@@ -1,0 +1,151 @@
+{#
+  Both teams' pitches, plus the team tabs phones use to switch between them.
+
+  found       names of starters already found (list or dict)
+  reveal_all  show every name (game over); unfound ones are greyed out
+  just_found  the starter found by the last guess, who gets the flip
+  owners      head to head only: name -> 0 or 1, who found them
+#}
+{% macro pitches(match, found, reveal_all, just_found, build_rows, get_display_name, owners=None) %}
+
+{% set counts = [] %}
+{% set active = namespace(index=0) %}
+{% for team in match.teams %}
+    {% set team_index = loop.index0 %}
+    {% set c = namespace(n=0) %}
+    {% for player in team.players %}
+        {% if player.name in found %}{% set c.n = c.n + 1 %}{% endif %}
+        {% if player.name == just_found %}{% set active.index = team_index %}{% endif %}
+    {% endfor %}
+    {% do counts.append(c.n) %}
+{% endfor %}
+
+<div class="team-tabs" role="tablist">
+{% for team in match.teams %}
+    <button type="button" class="team-tab {% if loop.index0 == active.index %}active{% endif %}" data-tab="{{ loop.index0 }}" role="tab">
+        <span class="kit-dot" style="--kit: {{ team.shirt_colour }}"></span>
+        <span class="tname">{{ team.name }}</span>
+        <span>{{ counts[loop.index0] }}/11</span>
+    </button>
+{% endfor %}
+</div>
+
+<main class="pitches">
+{% for team in match.teams %}
+<section class="board {% if loop.index0 == active.index %}active{% endif %}" data-board="{{ loop.index0 }}">
+
+    <div class="board-head">
+        <span class="kit-dot" style="--kit: {{ team.shirt_colour }}"></span>
+        <span class="bname">{{ team.name }}</span>
+        <span class="formation">{{ team.formation }}</span>
+        <span class="count {% if counts[loop.index0] == 11 %}full{% endif %}">{{ counts[loop.index0] }} / 11{% if counts[loop.index0] == 11 %} ✓{% endif %}</span>
+    </div>
+
+    <div class="pitch">
+        <div class="line halfway"></div>
+        <div class="line circle"></div>
+        <div class="line box-top"></div>
+        <div class="line box-bottom"></div>
+
+        <div class="pitch-body">
+        {% for row in build_rows(team) %}
+            <div class="row">
+            {% for player in row %}
+                {% set is_found = player.name in found %}
+                {% set missed = reveal_all and not is_found %}
+                {% set owner = owners.get(player.name) if owners else none %}
+                <div class="shirt
+                        {%- if player.name == just_found %} just-found{% endif %}
+                        {%- if missed %} missed{% endif %}
+                        {%- if owner is not none %} by-p{{ owner }}{% endif %}"
+                     style="--kit: {{ team.shirt_colour }}; --kit-ink: {{ team.text_colour }};">
+                    <span class="shade"></span>
+                    <span class="shirt-neck"></span>
+                    {% if is_found or reveal_all %}
+                        <span class="player-name">{{ get_display_name(player.name) }}</span>
+                    {% else %}
+                        <span class="q">?</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            </div>
+        {% endfor %}
+        </div>
+    </div>
+
+</section>
+{% endfor %}
+</main>
+
+{% endmacro %}
+
+{% macro tabs_script() %}
+<script>
+// Phones show one pitch at a time; these tabs switch between them.
+document.querySelectorAll(".team-tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+        var index = tab.dataset.tab;
+        document.querySelectorAll(".team-tab").forEach(function (t) {
+            t.classList.toggle("active", t === tab);
+        });
+        document.querySelectorAll(".board").forEach(function (b) {
+            b.classList.toggle("active", b.dataset.board === index);
+        });
+    });
+});
+</script>
+{% endmacro %}
+
+{% macro result_line(text) %}
+{% set kind = "good" if text.startswith("✅") else ("bad" if text.startswith("❌") else "warn") %}
+<div class="result-line {% if text %}{{ kind }} pop{% endif %}" role="status">{{ text }}</div>
+{% endmacro %}
+
+{% macro match_strip(match) %}
+<section class="match-strip">
+    <div class="fixture display">
+        <span class="team home">{{ match.home_team }}</span>
+        <span class="scoreline">{{ match.score | replace(" - ", "–") }}</span>
+        <span class="team away">{{ match.away_team }}</span>
+    </div>
+    <div class="meta">{{ match.stadium }} · {{ match.date }} · Season {{ match.season }}</div>
+</section>
+{% endmacro %}
+
+{% macro confetti_script() %}
+<script>
+(function () {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var box = document.createElement("div");
+    box.className = "confetti";
+    var colours = ["#c8f53c", "#fbbf24", "#22d3ee", "#ffffff", "#4ade80"];
+    for (var i = 0; i < 70; i++) {
+        var bit = document.createElement("i");
+        bit.style.left = Math.random() * 100 + "vw";
+        bit.style.background = colours[i % colours.length];
+        bit.style.animationDuration = 1.8 + Math.random() * 1.8 + "s";
+        bit.style.animationDelay = Math.random() * 0.6 + "s";
+        box.appendChild(bit);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 4500);
+})();
+</script>
+{% endmacro %}
+
+{% macro overlay_script() %}
+<script>
+// End-of-game card: close it to look at the pitches, reopen from the bar.
+(function () {
+    var overlay = document.getElementById("end-overlay");
+    if (!overlay) return;
+    function close() { overlay.hidden = true; }
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+    document.querySelectorAll("[data-close-overlay]").forEach(function (b) { b.addEventListener("click", close); });
+    document.querySelectorAll("[data-open-overlay]").forEach(function (b) {
+        b.addEventListener("click", function () { overlay.hidden = false; });
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
+</script>
+{% endmacro %}

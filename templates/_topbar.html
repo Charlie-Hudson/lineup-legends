@@ -1,0 +1,13 @@
+{# Shared top bar. Pass home_href and fill the actions block via caller(). #}
+{% macro topbar(home_href="/", chip=None) %}
+<header class="topbar">
+    <a class="brand" href="{{ home_href }}" aria-label="Lineup Legends home">
+        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
+        <span class="display">Lineup Legends</span>
+    </a>
+    {% if chip %}<span class="chip">{{ chip }}</span>{% endif %}
+    <nav class="topbar-actions">
+        {{ caller() }}
+    </nav>
+</header>
+{% endmacro %}
