@@ -11,6 +11,7 @@ from flask import render_template
 from flask import session
 from flask import redirect
 from flask import request
+from flask import jsonify
 
 from dotenv import load_dotenv
 
@@ -444,6 +445,63 @@ def game():
         get_display_name=get_display_name,
         build_rows=build_rows
     )
+
+
+@app.route("/game/check", methods=["POST"])
+def check_as_you_type():
+    """
+    Called by the page while the player is typing. If the text already
+    names exactly one starter who hasn't been found, the guess is accepted
+    just as if Submit had been pressed. Anything else (a miss, a sub, a name
+    shared by two starters) is ignored, so no answers leak to the browser
+    and a half-typed name never counts as a wrong guess.
+    """
+
+    if "match" not in session:
+        return jsonify(accepted=False)
+
+    guess = request.form.get(
+        "guess",
+        ""
+    ).strip()
+
+    if not new_starter_match(guess):
+        return jsonify(accepted=False)
+
+    session["result"] = check_guess(guess)
+
+    return jsonify(accepted=True)
+
+
+def new_starter_match(guess):
+    """
+    The one unfound starter this guess names, or None.
+    """
+
+    if not normalise_text(guess):
+        return None
+
+    found_players = session.get(
+        "found_players",
+        []
+    )
+
+    starters = [
+        player["name"]
+        for team in session["match"]["teams"]
+        for player in team["players"]
+    ]
+
+    unfound = [
+        name
+        for name in find_best_matches(guess, starters)
+        if name not in found_players
+    ]
+
+    if len(unfound) == 1:
+        return unfound[0]
+
+    return None
 
 
 def check_guess(guess):
