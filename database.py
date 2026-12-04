@@ -11,13 +11,15 @@ players       one row per player
 matches       one row per Premier League match, with score, venue, date,
               formations and the state of its lineup download
 lineups       one row per player per match: starter or substitute,
-              grid position ("row:col"), position letter, shirt number
-external_ids  maps our ids to ids in outside sources (API-Football today,
-              another site for 2000-2015 later), so the same club or player
-              from two sources can share one row
+              grid position ("row:col"), position letter, the position
+              they played that day (LB, RW, CF...), shirt number
+external_ids  maps our ids to ids in outside sources (transfermarkt-datasets,
+              earlier API-Football), so the same club or player from two
+              sources can share one row
 
-Seasons are stored as the starting year (2016 = 2016/17), the same as
-API-Football uses.
+The database is built by scripts/import_transfermarkt.py.
+
+Seasons are stored as the starting year (2016 = 2016/17).
 """
 
 import os
@@ -76,6 +78,7 @@ CREATE TABLE IF NOT EXISTS lineups (
     sort_order      INTEGER NOT NULL,       -- order the source listed them
     grid            TEXT,                   -- "row:col", NULL if unknown
     position        TEXT,                   -- G / D / M / F
+    detail          TEXT,                   -- position that day: GK, LB, CB, RW...
     shirt_number    INTEGER,
     PRIMARY KEY (match_id, team_id, player_id)
 );
@@ -237,7 +240,7 @@ def random_match(conn, team_names=None):
 def load_match(conn, match):
 
     rows = conn.execute(
-        "SELECT l.team_id, l.is_starter, l.grid, l.position, p.name "
+        "SELECT l.team_id, l.is_starter, l.grid, l.position, l.detail, p.name "
         "FROM lineups l JOIN players p ON p.id = l.player_id "
         "WHERE l.match_id = ? "
         "ORDER BY l.is_starter DESC, l.sort_order",
@@ -259,7 +262,12 @@ def load_match(conn, match):
             "name": name,
             "formation": formation,
             "players": [
-                {"name": r["name"], "grid": r["grid"], "pos": r["position"]}
+                {
+                    "name": r["name"],
+                    "grid": r["grid"],
+                    "pos": r["position"],
+                    "detail": r["detail"]
+                }
                 for r in team_rows if r["is_starter"]
             ],
             "substitutes": [
@@ -269,6 +277,7 @@ def load_match(conn, match):
 
     return {
         "id": match["id"],
+        "source": match["source"],
         "season": match["season"],
         "kickoff": match["kickoff"],
         "venue": match["venue"],
