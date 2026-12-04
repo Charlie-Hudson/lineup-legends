@@ -1915,6 +1915,8 @@ input {
     font-size: 13px;
     color: var(--muted);
     margin: 8px 0 0;
+}
+
 /* ---------- daily leaderboard and stats ---------- */
 
 .seg-row {
@@ -2067,6 +2069,7 @@ input {
     .stats.five .stat-label {
         font-size: 10px;
     }
+}
 
 .mode-pick.two {
     grid-template-columns: repeat(2, 1fr);
@@ -2156,4 +2159,50 @@ input {
 #live-top,
 #live-bottom {
     display: contents;
+}
+
+/* Formation share grid: tight lines so the end card fits small phones */
+.share-grid {
+    line-height: 1.25;
+    letter-spacing: 0;
+}
+
+@media (max-height: 760px) {
+    .share-grid {
+        font-size: 12px;
+        padding: 8px 10px;
+        margin: 8px auto 10px;
+    }
+}
+
+/* Small phones (e.g. iPhone SE): shrink the score and grid so the whole
+   result card fits without scrolling */
+@media (max-height: 700px) {
+    .end-card .big-score {
+        font-size: 56px;
+    }
+
+    .end-card .sub {
+        margin: 2px 0 6px;
+    }
+
+    .end-card .share-grid {
+        font-size: 10px;
+        margin: 6px auto 8px;
+    }
+
+    .end-card .end-actions .btn {
+        padding-top: 7px;
+        padding-bottom: 7px;
+    }
+
+    .end-card .copy-status {
+        min-height: 0;
+        margin-top: 4px;
+    }
+
+    .end-card .signup-nudge {
+        margin-top: 4px;
+        font-size: 12px;
+    }
 }
