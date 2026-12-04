@@ -3,7 +3,7 @@ Download Premier League lineups for 2000/01 to 2007/08 from the
 Sportmonks football API and write them as the CSV that
 scripts/import_history.py reads.
 
-    python scripts/fetch_sportmonks.py --probe       # quick check: 5 matches
+    python scripts/fetch_sportmonks.py --probe       # quick check: 3 matches a season
     python scripts/fetch_sportmonks.py               # every match, all 8 seasons
     python scripts/fetch_sportmonks.py --seasons 2000 2001
 
@@ -43,6 +43,7 @@ except ImportError:
     pass
 
 BASE_URL = "https://api.sportmonks.com/v3/football"
+CORE_URL = "https://api.sportmonks.com/v3/core"
 PREMIER_LEAGUE = 8
 STARTER, BENCH = 11, 12
 
@@ -77,15 +78,17 @@ class Api:
         self.token = token
         self.session = requests.Session()
 
-    def get(self, path, **params):
+    def get(self, path, base=BASE_URL, **params):
 
-        params["api_token"] = self.token
+        # The token goes in a header, so it never shows up in an error
+        # message or log that prints the URL.
+        headers = {"Authorization": self.token}
 
         for attempt in range(5):
 
             time.sleep(PAUSE)
-            response = self.session.get(f"{BASE_URL}{path}", params=params,
-                                        timeout=60)
+            response = self.session.get(f"{base}{path}", params=params,
+                                        headers=headers, timeout=60)
 
             if response.status_code == 429:
                 print("  Sportmonks says slow down; waiting a minute...")
@@ -177,7 +180,7 @@ def country_name(api, country_id, cache):
         return ""
 
     if country_id not in cache:
-        body = api.get(f"/core/countries/{country_id}")
+        body = api.get(f"/countries/{country_id}", base=CORE_URL)
         cache[country_id] = (body.get("data") or {}).get("name") or ""
 
     return cache[country_id]
@@ -274,7 +277,7 @@ def rows_for(fixture, season, nationality_of):
             is_starter=1 if entry.get("type_id") == STARTER else 0,
             order=order,
             shirt_number=entry.get("jersey_number") or "",
-            position=detailed.get("name") or broad.get("code") or broad.get("name") or "",
+            position=detailed.get("name") or broad.get("name") or broad.get("code") or "",
         ))
 
     return rows
@@ -289,7 +292,7 @@ def main():
                         default=list(range(FIRST_SEASON, LAST_SEASON + 1)),
                         help="starting years, e.g. 2000 2001")
     parser.add_argument("--probe", action="store_true",
-                        help="fetch only 5 matches from the first season and "
+                        help="fetch only 3 matches from each season and "
                              "show what they contain")
     parser.add_argument("--out", default=CSV_PATH)
     args = parser.parse_args()
@@ -320,7 +323,7 @@ def main():
         ids = fixture_ids(api, seasons[season])
 
         if args.probe:
-            ids = ids[:5]
+            ids = ids[:3]
 
         print(f"{season}/{str(season + 1)[2:]}: {len(ids)} matches")
 
@@ -342,9 +345,6 @@ def main():
                           f"({r['nationality']})")
             elif count % 50 == 0:
                 print(f"  {count}/{len(ids)}")
-
-        if args.probe:
-            break
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
 
