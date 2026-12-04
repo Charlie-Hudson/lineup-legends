@@ -99,6 +99,16 @@ document.querySelectorAll(".team-tab").forEach(function (tab) {
 {% macro result_line(text) %}
 {% set kind = "good" if text.startswith("✅") else ("bad" if text.startswith("❌") else "warn") %}
 <div class="result-line {% if text %}{{ kind }} pop{% endif %}" role="status">{{ text }}</div>
+{% if text %}
+<script>
+// Fade the message out after 5 seconds. Each guess loads a fresh page, so a
+// new message starts its own 5 seconds. Only the opacity changes, so the
+// space stays and nothing below it moves.
+(function (line) {
+    setTimeout(function () { line.classList.add("faded"); }, 5000);
+})(document.currentScript.previousElementSibling);
+</script>
+{% endif %}
 {% endmacro %}
 
 {% macro match_strip(match) %}
