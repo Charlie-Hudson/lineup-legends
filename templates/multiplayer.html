@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}Multiplayer Football Lineup Quiz · Lineup Legends{% endblock %}
+{% block description %}Play a friend at naming starters from real Premier League matches, online on your own phones or together on one. Free to play.{% endblock %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+        {% if current_user %}<a class="btn btn-sm btn-ghost" href="/friends" title="Friends">👥<span class="label-long"> Friends</span></a>{% endif %}
+    {% endcall %}
+
+    <div class="card panel" style="margin: auto;">
+
+        <h1 class="display">👥 Multiplayer</h1>
+        <p class="lead">Take on a friend. Take turns naming starters, with 60 seconds a guess and 3 lives each.</p>
+
+        <div class="mode-grid one-col">
+            <a class="card mode-tile" href="/online">
+                <span class="icon">🌍</span>
+                <span class="name display">Online</span>
+                <span class="desc">Each on your own phone, wherever you are.{% if not current_user %} Free account needed.{% endif %}</span>
+            </a>
+            <a class="card mode-tile" href="/h2h/new">
+                <span class="icon">📱</span>
+                <span class="name display">One phone</span>
+                <span class="desc">Sitting together? Pass the phone between turns. No account needed.</span>
+            </a>
+        </div>
+
+    </div>
+
+    {% include "_footer.html" %}
+
+</div>
+{% endblock %}

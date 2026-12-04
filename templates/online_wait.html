@@ -9,7 +9,7 @@
 <div class="app">
 
     {% call topbar("/") %}
-        <a class="btn btn-sm btn-ghost" href="/online">🌍<span class="label-long"> Play online</span></a>
+        <a class="btn btn-sm btn-ghost" href="/online">🌍<span class="label-long"> Online games</span></a>
     {% endcall %}
 
     <div class="card panel narrow" style="margin: auto;">
@@ -29,7 +29,7 @@
         {% else %}
         <h1 class="display">Send this to a friend</h1>
         <div class="game-code display" aria-label="Game code">{{ code }}</div>
-        <p class="lead">They log in, tap <strong>Play online</strong> and enter the code, or just open the link.</p>
+        <p class="lead">They log in, tap <strong>Multiplayer</strong> then <strong>Online</strong> and enter the code, or just open the link.</p>
 
         <button class="btn btn-primary btn-lg" type="button" id="share" data-link="{{ link }}">📤 Share invite link</button>
         <div class="muted small center" id="share-note">{{ link }}</div>

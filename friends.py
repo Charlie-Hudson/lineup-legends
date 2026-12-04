@@ -17,7 +17,7 @@ from flask import request
 import online_store
 
 from accounts import login_required
-from head_to_head import H2H_MODES
+from online_h2h import ONLINE_MODES
 from online_h2h import new_waiting_game
 
 
@@ -93,7 +93,7 @@ def friends_page():
         blocked=blocked,
         challenges_in=[c for c in challenges if c["to_id"] == me],
         challenges_out={c["to_id"]: c for c in challenges if c["from_id"] == me},
-        modes=H2H_MODES,
+        modes=ONLINE_MODES,
         note=request.args.get("note", ""),
         error=request.args.get("error", ""),
     )

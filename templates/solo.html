@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}Single Player Football Lineup Quiz · Lineup Legends{% endblock %}
+{% block description %}Name every starter from a random Premier League match, or one between the Big Six. Free to play, no sign up needed.{% endblock %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+    {% endcall %}
+
+    <div class="card panel" style="margin: auto;">
+
+        <h1 class="display">🎯 Single player</h1>
+        <p class="lead">Name all 22 starters from a real Premier League match. Play as many as you like.</p>
+
+        <div class="rules">
+            <div><strong>22 starters</strong>both teams, any order</div>
+            <div><strong>No timer</strong>take as long as you need</div>
+            <div><strong>2013/14 to 2025/26</strong>every season in the game</div>
+        </div>
+
+        <p class="lead small">Pick a match</p>
+        <div class="mode-pick two">
+            <a class="btn btn-primary" href="/play/random">
+                <span>🎲</span><span class="display">Random</span><small>Any fixture</small>
+            </a>
+            <a class="btn" href="/play/bigsix">
+                <span>🔥</span><span class="display">Big Six</span><small>Top clubs only</small>
+            </a>
+        </div>
+
+    </div>
+
+    {% include "_footer.html" %}
+
+</div>
+{% endblock %}
