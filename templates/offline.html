@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Offline · Lineup Legends{% endblock %}
+
+{% block body %}
+<div class="app home offline-page">
+    <div class="home-hero">
+        <img class="home-logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
+        <h1 class="home-title display">No <span>signal</span></h1>
+        <p class="home-tagline">Lineup Legends needs the internet to load matches. Check your connection and try again.</p>
+        <p><button class="btn btn-primary btn-lg" type="button" onclick="location.reload()">Try again</button></p>
+    </div>
+</div>
+{% endblock %}

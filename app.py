@@ -16,6 +16,7 @@ from flask import session
 from flask import redirect
 from flask import request
 from flask import jsonify
+from flask import send_from_directory
 
 from dotenv import load_dotenv
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -33,7 +34,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.jinja_env.add_extension("jinja2.ext.do")
 
 # Bump to make browsers fetch the new stylesheet after a change
-ASSET_VERSION = "2"
+ASSET_VERSION = "3"
 
 
 # The site's public address, used in link previews. Set SITE_URL on Render
@@ -942,6 +943,38 @@ def privacy():
         content="info/privacy.html",
         updated="4 December 2026"
     )
+
+
+# Installable app (PWA). The manifest and service worker are served from
+# the site root so the app covers every page.
+PWA_FOLDER = os.path.join(app.static_folder, "pwa")
+
+
+@app.route("/manifest.webmanifest")
+def web_manifest():
+
+    return send_from_directory(
+        PWA_FOLDER, "manifest.webmanifest",
+        mimetype="application/manifest+json"
+    )
+
+
+@app.route("/sw.js")
+def service_worker():
+
+    response = send_from_directory(
+        PWA_FOLDER, "sw.js",
+        mimetype="application/javascript"
+    )
+    # Always check for a new version of the app
+    response.cache_control.no_cache = True
+    return response
+
+
+@app.route("/offline")
+def offline():
+
+    return render_template("offline.html")
 
 
 @app.route("/play/random")

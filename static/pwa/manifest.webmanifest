@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Lineup Legends",
+  "short_name": "Lineup Legends",
+  "description": "Name every starter from a real match. A new daily challenge every day, plus random matches and head to head.",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#08130e",
+  "theme_color": "#08130e",
+  "categories": ["games", "sports"],
+  "icons": [
+    { "src": "/static/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Today's challenge", "url": "/daily", "icons": [{ "src": "/static/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Head to Head", "url": "/h2h/new", "icons": [{ "src": "/static/img/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

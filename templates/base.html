@@ -8,7 +8,12 @@
 <meta name="description" content="{{ page_description | trim }}">
 <meta name="theme-color" content="#08130e">
 <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-<link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon-180.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon-180.png') }}?v={{ asset_version }}">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lineup Legends">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lineup Legends">
@@ -28,5 +33,12 @@
 <body>
 {% block body %}{% endblock %}
 {% block scripts %}{% endblock %}
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js").catch(function () {});
+    });
+}
+</script>
 </body>
 </html>
