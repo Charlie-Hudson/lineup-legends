@@ -867,6 +867,11 @@ def clear_game():
     session.pop("auto_accepted", None)
 
 
+# Bump when daily matches change (e.g. a new data source with different
+# player names), so progress saved in old cookies starts afresh.
+DAILY_PROGRESS_VERSION = 2
+
+
 def save_daily_progress():
     """
     Keep the daily progress apart from the current game, so a player
@@ -886,6 +891,7 @@ def save_daily_progress():
 
     progress[daily["date"]] = {
         **daily,
+        "v": DAILY_PROGRESS_VERSION,
         "found_players": session.get(
             "found_players",
             []
@@ -965,6 +971,9 @@ def play_daily(day_text):
 
     progress = progress.get(day.isoformat())
 
+    if progress and progress.get("v") != DAILY_PROGRESS_VERSION:
+        progress = None
+
     if progress:
 
         found_players = progress["found_players"]
@@ -972,7 +981,7 @@ def play_daily(day_text):
         daily = {
             key: value
             for key, value in progress.items()
-            if key != "found_players"
+            if key not in ("found_players", "v")
         }
 
     else:
