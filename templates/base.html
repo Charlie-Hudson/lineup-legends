@@ -63,6 +63,35 @@ document.querySelectorAll('input[type="password"]').forEach(function (input) {
     if (input.form) input.form.addEventListener("submit", function () { input.type = "password"; });
 });
 
+// Tiles that start a match grow to fill the screen, then the match opens
+// with its reveal intro. Skipped for players who ask for less motion.
+document.addEventListener("click", function (event) {
+    var tile = event.target.closest && event.target.closest("[data-intro-tile]");
+    if (!tile || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    event.preventDefault();
+    var r = tile.getBoundingClientRect();
+    var style = getComputedStyle(tile);
+    var grow = document.createElement("div");
+    grow.className = "tile-grow";
+    grow.style.left = r.left + "px";
+    grow.style.top = r.top + "px";
+    grow.style.width = r.width + "px";
+    grow.style.height = r.height + "px";
+    grow.style.borderRadius = style.borderRadius;
+    grow.style.backgroundColor = style.backgroundColor;
+    grow.style.backgroundImage = style.backgroundImage;
+    document.body.appendChild(grow);
+    grow.getBoundingClientRect();
+    grow.classList.add("go");
+    setTimeout(function () { window.location.href = tile.href; }, 450);
+});
+// Coming back with the Back button: clear the grown tile
+window.addEventListener("pageshow", function () {
+    document.querySelectorAll(".tile-grow").forEach(function (el) { el.remove(); });
+});
+
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
         navigator.serviceWorker.register("/sw.js").catch(function () {});

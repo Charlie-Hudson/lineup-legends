@@ -747,6 +747,7 @@ def clear_game():
     session.pop("auto_accepted", None)
     session.pop("hints", None)
     session.pop("hints_used", None)
+    session.pop("intro", None)
 
 
 # Bump when daily matches change (e.g. a new data source with different
@@ -904,6 +905,9 @@ def play_daily(day_text):
     session["hints_used"] = hints_used
     session["daily"] = daily
     session["mode"] = "daily"
+
+    # Only a fresh start gets the match reveal intro, not a game resumed
+    session["intro"] = not progress
 
     save_daily_progress()
 
@@ -1119,7 +1123,8 @@ def play_random():
     save_daily_progress()
     clear_game()
 
-    create_match("random")
+    # A fresh match: the match reveal intro plays once on the next page
+    session["intro"] = create_match("random")
 
     return redirect("/game")
 
@@ -1130,7 +1135,8 @@ def play_bigsix():
     save_daily_progress()
     clear_game()
 
-    create_match("bigsix")
+    # A fresh match: the match reveal intro plays once on the next page
+    session["intro"] = create_match("bigsix")
 
     return redirect("/game")
 
@@ -1167,6 +1173,10 @@ def game():
         return redirect("/game")
 
     result = session.pop("result", "")
+
+    # True only on the first look at a freshly started match, so the
+    # intro never replays when a guess reloads the page
+    intro = session.pop("intro", False)
 
     found_players = session.get(
         "found_players",
@@ -1224,6 +1234,7 @@ def game():
             found_players
         ),
         mode=session.get("mode"),
+        intro=intro,
         hints_allowed=hints_allowed(),
         show_hint_tip=hint_tip_due(hints_used),
         hint_info=hint_info(found_players, hints),
@@ -1585,7 +1596,8 @@ def new_game():
     save_daily_progress()
     clear_game()
 
-    create_match(mode)
+    # A fresh match: the match reveal intro plays once on the next page
+    session["intro"] = create_match(mode)
 
     return redirect("/game")
 
