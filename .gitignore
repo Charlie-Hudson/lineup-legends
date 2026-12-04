@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 online.db
+
+# Older seasons fetched from a data provider (raw, large)
+data/history/

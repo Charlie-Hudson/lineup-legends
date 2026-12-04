@@ -81,6 +81,15 @@ BIG_SIX = [
 ]
 
 TEAM_COLOURS = {
+    # Clubs from 2000/01 to 2007/08 (older seasons)
+    "Birmingham": {"shirt": "#1D3E8F", "text": "#FFFFFF"},
+    "Blackburn": {"shirt": "#009EE0", "text": "#FFFFFF"},
+    "Bolton": {"shirt": "#FFFFFF", "text": "#000000"},
+    "Bradford": {"shirt": "#7A1E3A", "text": "#F5B335"},
+    "Charlton": {"shirt": "#D4021D", "text": "#FFFFFF"},
+    "Coventry": {"shirt": "#59B4E3", "text": "#FFFFFF"},
+    "Derby": {"shirt": "#FFFFFF", "text": "#000000"},
+    "Portsmouth": {"shirt": "#001489", "text": "#FFFFFF"},
     "Arsenal": {"shirt": "#EF0107", "text": "#FFFFFF"},
     "Aston Villa": {"shirt": "#670E36", "text": "#FFFFFF"},
     "Bournemouth": {"shirt": "#DA291C", "text": "#FFFFFF"},
@@ -617,11 +626,11 @@ def build_match(match):
 
     teams = []
 
-    # transfermarkt grids are built from each player's position that day,
-    # so they are right for every season. API-Football's are only right
+    # transfermarkt and history (older seasons) grids are built from each
+    # player's position that day, so they are right for every season. API-Football's are only right
     # from 2022/23.
     grid_reliable = (
-        match.get("source") == "transfermarkt" or
+        match.get("source") in ("transfermarkt", "kaggle", "history") or
         match["season"] >= FIRST_RELIABLE_GRID_SEASON
     )
 
