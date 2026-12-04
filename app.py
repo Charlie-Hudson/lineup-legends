@@ -13,6 +13,8 @@ from flask import request
 
 from dotenv import load_dotenv
 
+import database
+
 load_dotenv()
 
 app = Flask(__name__)
@@ -127,12 +129,12 @@ def player_matches(guess, player_name):
     return guess in valid_names
 
 
-def create_match(mode):
+def match_from_api(mode, max_attempts=10):
 
-    fixture = None
-    lineups = []
+    # Fallback for when the database has no playable matches yet.
+    # Capped so a quota error or empty response can't loop forever.
 
-    while len(lineups) != 2:
+    for _ in range(max_attempts):
 
         selected_season = random.choice(
             AVAILABLE_SEASONS
@@ -144,87 +146,124 @@ def create_match(mode):
             params={
                 "league": 39,
                 "season": selected_season
-            }
+            },
+            timeout=15
         )
 
-        fixtures = response.json()["response"]
+        fixtures = response.json().get("response") or []
+
+        if mode == "bigsix":
+            fixtures = [
+                f for f in fixtures
+                if f["teams"]["home"]["name"] in BIG_SIX
+                and f["teams"]["away"]["name"] in BIG_SIX
+            ]
 
         if not fixtures:
             continue
 
         fixture = random.choice(fixtures)
 
-        if mode == "bigsix":
-
-            home_team = fixture["teams"]["home"]["name"]
-            away_team = fixture["teams"]["away"]["name"]
-
-            if (
-                home_team not in BIG_SIX or
-                away_team not in BIG_SIX
-            ):
-                continue
-
-        fixture_id = fixture["fixture"]["id"]
-
         lineup_response = requests.get(
             "https://v3.football.api-sports.io/fixtures/lineups",
             headers=headers,
             params={
-                "fixture": fixture_id
-            }
+                "fixture": fixture["fixture"]["id"]
+            },
+            timeout=15
         )
 
-        lineups = lineup_response.json()["response"]
+        lineups = lineup_response.json().get("response") or []
+
+        if len(lineups) != 2:
+            continue
+
+        return {
+            "home_team": fixture["teams"]["home"]["name"],
+            "away_team": fixture["teams"]["away"]["name"],
+            "home_goals": fixture["goals"]["home"],
+            "away_goals": fixture["goals"]["away"],
+            "venue": fixture["fixture"]["venue"]["name"],
+            "kickoff": fixture["fixture"]["date"],
+            "season": fixture["league"]["season"],
+            "teams": [
+                {
+                    "name": team["team"]["name"],
+                    "formation": team["formation"],
+                    "players": [
+                        {
+                            "name": p["player"]["name"],
+                            "grid": p["player"]["grid"]
+                        }
+                        for p in team["startXI"]
+                    ],
+                    "substitutes": [
+                        p["player"]["name"]
+                        for p in team["substitutes"]
+                    ]
+                }
+                for team in lineups
+            ]
+        }
+
+    return None
+
+
+def match_from_database(mode):
+
+    if not os.path.exists(database.DB_PATH):
+        return None
+
+    conn = database.connect()
+
+    try:
+        return database.random_match(
+            conn,
+            BIG_SIX if mode == "bigsix" else None
+        )
+    finally:
+        conn.close()
+
+
+def create_match(mode):
+
+    match = (
+        match_from_database(mode)
+        or match_from_api(mode)
+    )
+
+    if match is None:
+        return False
 
     teams = []
 
-    for team in lineups:
-
-        team_name = team["team"]["name"]
+    for team in match["teams"]:
 
         colours = TEAM_COLOURS.get(
-            team_name,
+            team["name"],
             {
                 "shirt": "#FF00FF",
                 "text": "#FFFFFF"
             }
         )
 
-        players = []
-
-        for player in team["startXI"]:
-
-            players.append({
-                "name": player["player"]["name"],
-                "grid": player["player"]["grid"]
-            })
-
-        substitutes = []
-
-        for player in team["substitutes"]:
-
-            substitutes.append(
-                player["player"]["name"]
-            )
-
         teams.append({
-            "name": team_name,
+            "name": team["name"],
             "formation": team["formation"],
             "shirt_colour": colours["shirt"],
             "text_colour": colours["text"],
-            "players": players,
-            "substitutes": substitutes
+            "players": team["players"],
+            "substitutes": team["substitutes"]
         })
 
     match_date = datetime.fromisoformat(
-        fixture["fixture"]["date"].replace(
+        match["kickoff"].replace(
             "Z",
             "+00:00"
         )
     )
 
-    season_start = fixture["league"]["season"]
+    season_start = match["season"]
 
     season_display = (
         f"{season_start}/"
@@ -232,13 +271,13 @@ def create_match(mode):
     )
 
     session["match"] = {
-        "home_team": fixture["teams"]["home"]["name"],
-        "away_team": fixture["teams"]["away"]["name"],
+        "home_team": match["home_team"],
+        "away_team": match["away_team"],
         "score": (
-            f"{fixture['goals']['home']} - "
-            f"{fixture['goals']['away']}"
+            f"{match['home_goals']} - "
+            f"{match['away_goals']}"
         ),
-        "stadium": fixture["fixture"]["venue"]["name"],
+        "stadium": match["venue"],
         "date": match_date.strftime(
             "%d %B %Y"
         ),
@@ -248,6 +287,8 @@ def create_match(mode):
 
     session["found_players"] = []
     session["mode"] = mode
+
+    return True
 
 
 @app.route("/")
