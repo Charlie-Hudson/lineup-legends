@@ -1438,6 +1438,7 @@ def single_player():
         "solo.html",
         seasons=[(year, season_label(year)) for year in reversed(seasons)],
         picked_season=picked if picked in seasons else None,
+        classics_ready=classics.count() > 0,
         season_range=(
             f"{season_label(seasons[0])} to {season_label(seasons[-1])}"
             if seasons else ""
@@ -1600,6 +1601,10 @@ def play_classic():
 
     # A fresh match: the match reveal intro plays once on the next page
     session["intro"] = create_match("classic")
+
+    # Every classic still on hold: back to the menu
+    if "match" not in session:
+        return redirect("/solo")
 
     return redirect("/game")
 

@@ -32,16 +32,18 @@
         </label>
 
         <p class="lead small">Pick a match</p>
-        <div class="mode-pick">
+        <div class="mode-pick{% if not classics_ready %} two{% endif %}">
             <a class="btn btn-primary" href="/play/random{{ season_query }}" data-season-link data-intro-tile>
                 <span>🎲</span><span class="display">Random</span><small>Any fixture</small>
             </a>
             <a class="btn" href="/play/bigsix{{ season_query }}" data-season-link data-intro-tile>
                 <span>🔥</span><span class="display">Big Six</span><small>Top clubs only</small>
             </a>
+            {% if classics_ready %}
             <a class="btn" href="/play/classic" data-intro-tile>
                 <span>🏆</span><span class="display">Classics</span><small>Famous games 2000–08</small>
             </a>
+            {% endif %}
         </div>
 
     </div>
