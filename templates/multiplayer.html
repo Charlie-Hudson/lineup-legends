@@ -7,7 +7,7 @@
 {% block body %}
 <div class="app">
 
-    {% call topbar("/") %}
+    {% call topbar("/", help="multi") %}
         <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
         {% if current_user %}<a class="btn btn-sm btn-ghost" href="/friends" title="Friends">👥<span class="label-long"> Friends</span></a>{% endif %}
     {% endcall %}

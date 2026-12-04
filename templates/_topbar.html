@@ -1,5 +1,6 @@
-{# Shared top bar. Pass home_href and fill the actions block via caller(). #}
-{% macro topbar(home_href="/", chip=None) %}
+{# Shared top bar. Pass home_href, the help mode (see _help.html) and fill the actions block via caller(). #}
+{% from "_help.html" import help_button %}
+{% macro topbar(home_href="/", chip=None, help="home", help_auto=False) %}
 <header class="topbar">
     <a class="brand" href="{{ home_href }}" aria-label="Lineup Legends home">
         <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
@@ -8,6 +9,7 @@
     {% if chip %}<span class="chip">{{ chip }}</span>{% endif %}
     <nav class="topbar-actions">
         {{ caller() }}
+        {% if help %}{{ help_button(help, help_auto) }}{% endif %}
     </nav>
 </header>
 {% endmacro %}

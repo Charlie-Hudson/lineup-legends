@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_help.html" import help_button %}
 
 {% block structured_data %}
 <script type="application/ld+json">
@@ -16,6 +17,7 @@
 <div class="app home">
 
     <nav class="home-account" aria-label="Account">
+        {{ help_button("home", auto=True) }}
         {% if current_user %}
         <a class="btn btn-sm btn-ghost" href="/account">👤 {{ current_user.username }}</a>
         {% else %}
@@ -174,7 +176,8 @@
         popup.hidden = false;
     });
 
-    if (!recent) setTimeout(function () {
+    // A first-time visitor sees How to Play instead; sign up waits for next time
+    if (!recent && !document.documentElement.dataset.helpAuto) setTimeout(function () {
         popup.hidden = false;
         remember();
     }, 1200);

@@ -7,7 +7,7 @@
 {% block body %}
 <div class="app">
 
-    {% call topbar("/") %}
+    {% call topbar("/", help="multi") %}
         <a class="btn btn-sm btn-ghost" href="/multiplayer">←<span class="label-long"> Multiplayer</span></a>
         <a class="btn btn-sm btn-ghost" href="/friends" title="Friends">👥<span class="label-long"> Friends</span></a>
         <a class="btn btn-sm btn-ghost" href="/account" title="Your account">👤<span class="label-long"> {{ current_user.username }}</span></a>

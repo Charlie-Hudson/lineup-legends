@@ -12,7 +12,7 @@
 {% block body %}
 <div class="app">
 
-    {% call topbar("/main-menu", chip) %}
+    {% call topbar("/main-menu", chip, help=("daily" if daily else "single"), help_auto=True) %}
         <a class="btn btn-sm btn-ghost" href="/main-menu" title="Main menu">🏠<span class="label-long"> Menu</span></a>
         {% if daily %}
             <a class="btn btn-sm" href="/daily/history">📅<span class="label-long"> Past challenges</span></a>
@@ -224,6 +224,17 @@
         remember();
     }
 
+    // First visit: How to Play opens first, and the tip waits until it's closed
+    var helpFirst = false;
+    try { helpFirst = localStorage.getItem("lineupLegendsHelpSeen") !== "1"; } catch (e) {}
+    if (helpFirst) {
+        tip.remove();
+        document.addEventListener("help:closed", function () {
+            document.body.appendChild(tip);
+            place();
+        }, { once: true });
+    }
+
     tip.addEventListener("click", dismiss);
     document.querySelectorAll(".shirt.hintable").forEach(function (shirt) {
         shirt.addEventListener("click", dismiss);
@@ -233,6 +244,7 @@
     });
     window.addEventListener("resize", place);
     // After fonts and the shirt flip settle
+    if (helpFirst) return;
     place();
     setTimeout(place, 300);
 })();

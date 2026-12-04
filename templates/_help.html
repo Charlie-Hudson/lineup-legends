@@ -1,0 +1,191 @@
+{#
+  How to Play. help_button() goes in a page's top bar; the overlay itself is
+  included once by base.html. The button's data-help names the mode, so the
+  overlay shows the steps for the game on screen:
+    home, daily, single (random/Big Six), h2h (one phone), online, coop, multi.
+  Each tab fits on one screen, no scrolling. data-auto on the button opens it
+  once for first-time visitors (pages without a running clock only).
+#}
+{% macro help_button(mode="home", auto=False) %}
+<button type="button" class="btn btn-sm help-btn" data-help="{{ mode }}"{% if auto %} data-auto{% endif %}
+        aria-label="How to play" title="How to play" aria-haspopup="dialog">?</button>
+{% endmacro %}
+
+{% macro help_overlay() %}
+<div class="overlay help-overlay" id="help-overlay" hidden>
+    <div class="card end-card help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <button class="close-x" type="button" data-help-close aria-label="Close">×</button>
+        <div class="kicker" id="help-kicker">How to play</div>
+        <h2 class="display" id="help-title">Name the starting XIs</h2>
+
+        <div class="help-tabs" role="tablist">
+            <button type="button" role="tab" class="help-tab" data-tab="play"><span class="ti">⚽ </span>Play</button>
+            <button type="button" role="tab" class="help-tab" data-tab="hints"><span class="ti">💡 </span>Hints</button>
+            <button type="button" role="tab" class="help-tab" data-tab="modes"><span class="ti">🎮 </span>Modes</button>
+            <button type="button" role="tab" class="help-tab" data-tab="streaks"><span class="ti">🔥 </span>Streaks</button>
+        </div>
+
+        <div class="help-panel" role="tabpanel" data-panel="play">
+            <ol class="help-steps">
+                <li><span>🏟️</span><div>You get a <b>real Premier League match</b>: the two teams, the score and the date.</div></li>
+                <li><span>⌨️</span><div>Type a starter's <b>surname</b>, like <i>Salah</i> or <i>Rice</i>. No need for accents or capitals.</div></li>
+                <li data-for="home daily single coop"><span>✅</span><div>Right names <b>drop onto the pitch by themselves</b>. No need to press anything.</div></li>
+                <li data-for="h2h online multi"><span>✅</span><div>In head to head, press <b>Guess</b> to lock your answer in. Then it's the other player's turn.</div></li>
+                <li data-for="home"><span>👕</span><div>Find all <b>22 starters</b>, both teams, to complete the lineup.</div></li>
+                <li data-for="daily"><span>📅</span><div>Find all <b>22 starters</b>. Everyone gets the same match today. Stuck for good? <b>🏳 Give up</b> shows the answers.</div></li>
+                <li data-for="single"><span>👕</span><div>Find all <b>22 starters</b>, then tap <b>New match</b> for another. Play as many as you like.</div></li>
+                <li data-for="h2h online multi"><span>❤️</span><div>You each have <b>3 lives</b> and a <b>turn timer</b>. A wrong name or running out of time costs a life. A sub from the bench is free.</div></li>
+                <li data-for="h2h online multi"><span>🏆</span><div>Lose all your lives and you lose. If all 22 are found first, <b>most lives left</b> wins.</div></li>
+                <li data-for="coop"><span>🤝</span><div>You're a team: both of you guess at once from your own phones. Find all 22 before the <b>shared clock</b> runs out.</div></li>
+            </ol>
+        </div>
+
+        <div class="help-panel" role="tabpanel" data-panel="hints" hidden>
+            <ol class="help-steps">
+                <li><span>👕</span><div>Stuck? <b>Tap a ? shirt</b> on the pitch.</div></li>
+                <li><span>🌍</span><div><b>First hint:</b> the player's nationality.</div></li>
+                <li><span>🔢</span><div><b>Second hint:</b> their shirt number.</div></li>
+                <li><span>🟨</span><div>Hints <b>cost you</b>: they're counted in your score, and show as yellow in your daily share.</div></li>
+                <li data-for="h2h online coop multi" class="help-note"><span>🚫</span><div>No hints in multiplayer games. It's all down to you!</div></li>
+            </ol>
+        </div>
+
+        <div class="help-panel" role="tabpanel" data-panel="modes" hidden>
+            <ul class="help-modes">
+                <li data-mode="daily"><span>📅</span><div><b>Daily challenge</b> One match a day, the same for everyone.</div></li>
+                <li data-mode="single"><span>🎯</span><div><b>Single player</b> Random or Big Six matches, as many as you like.</div></li>
+                <li data-mode="h2h online multi"><span>⚔️</span><div><b>Head to head</b> Take turns, on one phone or online. 3 lives each.</div></li>
+                <li data-mode="coop multi"><span>🤝</span><div><b>Co-op</b> Team up online against a shared clock.</div></li>
+            </ul>
+            <p class="help-foot muted">Online games need a free account.</p>
+        </div>
+
+        <div class="help-panel" role="tabpanel" data-panel="streaks" hidden>
+            <ol class="help-steps">
+                <li><span>📋</span><div>Finished the daily? Tap <b>Share result</b> to copy your score as emoji and dare your friends.</div></li>
+                <li><span>🔥</span><div>Play the daily <b>every day</b> to build a streak.</div></li>
+                <li><span>🏆</span><div>Check the <b>leaderboard</b> to see how you rank, overall and against friends.</div></li>
+                <li><span>✨</span><div><b>Sign up free</b> to keep your streak and stats on any device.</div></li>
+            </ol>
+        </div>
+
+        <div class="help-actions">
+            <button class="btn btn-ghost btn-sm" type="button" data-help-prev hidden>← Back</button>
+            <button class="btn btn-primary" type="button" data-help-next>Next →</button>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var KEY = "lineupLegendsHelpSeen";
+    var overlay = document.getElementById("help-overlay");
+    var buttons = document.querySelectorAll("[data-help]");
+    if (!overlay) return;
+    var tabs = Array.prototype.slice.call(overlay.querySelectorAll(".help-tab"));
+    var panels = overlay.querySelectorAll(".help-panel");
+    var next = overlay.querySelector("[data-help-next]");
+    var prev = overlay.querySelector("[data-help-prev]");
+    var titles = {
+        home: "Name the starting XIs", daily: "Daily challenge", single: "Single player",
+        h2h: "Head to head", online: "Head to head", coop: "Co-op", multi: "Multiplayer"
+    };
+    var opener = null;
+    var current = 0;
+
+    function seen() {
+        try { return localStorage.getItem(KEY) === "1"; } catch (e) { return true; }
+    }
+    function remember() {
+        try { localStorage.setItem(KEY, "1"); } catch (e) {}
+    }
+
+    function setMode(mode) {
+        overlay.dataset.mode = mode;
+        document.getElementById("help-title").textContent = titles[mode] || titles.home;
+        overlay.querySelectorAll("[data-for]").forEach(function (el) {
+            el.hidden = el.dataset.for.split(" ").indexOf(mode) < 0;
+        });
+        overlay.querySelectorAll("[data-mode]").forEach(function (el) {
+            el.classList.toggle("here", el.dataset.mode.split(" ").indexOf(mode) >= 0 && mode !== "multi");
+        });
+    }
+
+    function show(index) {
+        current = index;
+        tabs.forEach(function (tab, i) {
+            tab.classList.toggle("active", i === index);
+            tab.setAttribute("aria-selected", String(i === index));
+        });
+        panels.forEach(function (panel, i) { panel.hidden = i !== index; });
+        prev.hidden = index === 0;
+        next.textContent = index === tabs.length - 1 ? "Let's play ✓" : "Next →";
+    }
+
+    function open(mode, from) {
+        opener = from || null;
+        setMode(mode);
+        // Multiplayer menus start on the list of modes; games start on how to play
+        show(mode === "multi" ? 2 : 0);
+        overlay.hidden = false;
+        remember();
+        next.focus();
+    }
+
+    function close() {
+        if (overlay.hidden) return;
+        overlay.hidden = true;
+        document.dispatchEvent(new Event("help:closed"));
+        if (opener) opener.focus();
+    }
+
+    tabs.forEach(function (tab, i) { tab.addEventListener("click", function () { show(i); }); });
+    next.addEventListener("click", function () {
+        if (current === tabs.length - 1) close(); else show(current + 1);
+    });
+    prev.addEventListener("click", function () { show(Math.max(0, current - 1)); });
+    overlay.querySelectorAll("[data-help-close]").forEach(function (b) { b.addEventListener("click", close); });
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+    document.addEventListener("keydown", function (e) {
+        if (overlay.hidden) return;
+        if (e.key === "Escape") close();
+        else if (e.key === "ArrowRight") show(Math.min(tabs.length - 1, current + 1));
+        else if (e.key === "ArrowLeft") show(Math.max(0, current - 1));
+    });
+
+    // Swipe between tabs on phones
+    var startX = null, startY = null;
+    overlay.addEventListener("touchstart", function (e) {
+        startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+    }, { passive: true });
+    overlay.addEventListener("touchend", function (e) {
+        if (startX === null) return;
+        var dx = e.changedTouches[0].clientX - startX, dy = e.changedTouches[0].clientY - startY;
+        startX = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            show(dx < 0 ? Math.min(tabs.length - 1, current + 1) : Math.max(0, current - 1));
+        }
+    });
+
+    buttons.forEach(function (b) {
+        b.addEventListener("click", function () { open(b.dataset.help, b); });
+    });
+
+    // First visit: open it once by itself. Waits for the match intro to
+    // finish, and other pop-ups (sign up, hint tip) hold back while it shows.
+    var auto = document.querySelector("[data-help][data-auto]");
+    if (!auto || seen()) return;
+    document.documentElement.dataset.helpAuto = "1";
+    var tries = 0;
+    (function wait() {
+        if (document.getElementById("match-intro") && tries++ < 40) { setTimeout(wait, 250); return; }
+        // Something else already on screen (like a result card): not this time
+        if (document.querySelector(".overlay:not([hidden]):not(.help-overlay)")) {
+            delete document.documentElement.dataset.helpAuto;
+            document.dispatchEvent(new Event("help:closed"));
+            return;
+        }
+        open(auto.dataset.help, auto);
+    })();
+})();
+</script>
+{% endmacro %}
