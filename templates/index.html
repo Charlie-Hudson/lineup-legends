@@ -52,11 +52,7 @@
     <div class="result-line warn" id="replay-note" hidden></div>
     {% endif %}
 
-    {% if not result and hints_allowed and found_count == 0 and not hints_used %}
-        {{ result_line("💡 Stuck? Tap a ? shirt for a hint") }}
-    {% else %}
-        {{ result_line(result) }}
-    {% endif %}
+    {{ result_line(result) }}
 
     {{ pitches(match, found_players, daily and daily.finished, just_found, build_rows, get_display_name, hints=hint_info, hintable=hints_allowed) }}
 
@@ -108,6 +104,94 @@
 {% endif %}
 
 {% if hints_allowed %}{{ hint_sheet(hints_used, daily) }}{% endif %}
+
+{% if show_hint_tip %}
+{#
+  One-time tip pointing at a ? shirt. It floats over the pitch (position:
+  fixed), so nothing on the page moves. Tapping it, or any ? shirt, hides it
+  for good: this browser remembers it, and so does the account if logged in.
+#}
+<button type="button" class="hint-tip" id="hint-tip" hidden>
+    Stuck? Tap a <b>?</b> shirt for a hint 💡
+</button>
+<script>
+(function () {
+    var KEY = "lineupLegendsHintTip";
+    var tip = document.getElementById("hint-tip");
+    var loggedIn = {{ "true" if current_user else "false" }};
+
+    function seenHere() {
+        try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; }
+    }
+
+    function remember() {
+        try { localStorage.setItem(KEY, "1"); } catch (e) {}
+        if (loggedIn) {
+            fetch("/tips/hints/seen", { method: "POST", keepalive: true }).catch(function () {});
+        }
+    }
+
+    if (seenHere()) {
+        // Seen on this device before logging in: tell the account too
+        if (loggedIn) remember();
+        tip.remove();
+        return;
+    }
+
+    // A ? shirt near the middle of the pitch on show, so the bubble fits
+    function target() {
+        var board = document.querySelector(".board.active") || document.querySelector(".board");
+        var pitch = board && board.querySelector(".pitch");
+        if (!pitch) return null;
+        var p = pitch.getBoundingClientRect();
+        var cx = p.left + p.width / 2, cy = p.top + p.height / 2;
+        var best = null, bestDistance = Infinity;
+        board.querySelectorAll(".shirt.hintable").forEach(function (shirt) {
+            var r = shirt.getBoundingClientRect();
+            var d = Math.pow(r.left + r.width / 2 - cx, 2) + Math.pow(r.top + r.height / 2 - cy, 2);
+            if (r.width && d < bestDistance) { best = shirt; bestDistance = d; }
+        });
+        return best;
+    }
+
+    function place() {
+        if (!tip.isConnected) return;
+        var shirt = target();
+        if (!shirt) { tip.hidden = true; return; }
+        tip.hidden = false;
+        var r = shirt.getBoundingClientRect();
+        var t = tip.getBoundingClientRect();
+        var middle = r.left + r.width / 2;
+        var left = Math.min(Math.max(middle - t.width / 2, 8), window.innerWidth - t.width - 8);
+        var top = r.top - t.height - 12;
+        var below = top < 8;
+        if (below) top = r.bottom + 12;
+        tip.classList.toggle("below", below);
+        tip.style.left = left + "px";
+        tip.style.top = top + "px";
+        tip.style.setProperty("--arrow-x", (middle - left) + "px");
+    }
+
+    function dismiss() {
+        if (!tip.isConnected) return;
+        tip.remove();
+        remember();
+    }
+
+    tip.addEventListener("click", dismiss);
+    document.querySelectorAll(".shirt.hintable").forEach(function (shirt) {
+        shirt.addEventListener("click", dismiss);
+    });
+    document.querySelectorAll(".team-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () { setTimeout(place, 0); });
+    });
+    window.addEventListener("resize", place);
+    // After fonts and the shirt flip settle
+    place();
+    setTimeout(place, 300);
+})();
+</script>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}

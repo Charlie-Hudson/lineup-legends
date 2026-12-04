@@ -2350,3 +2350,55 @@ input {
 .create-hint {
     color: var(--text);
 }
+
+/* ---------- one-time hint tip ---------- */
+
+.hint-tip {
+    --arrow-x: 50%;
+    position: fixed;
+    z-index: 40;
+    max-width: min(260px, calc(100vw - 16px));
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--brand);
+    color: #0b1a10;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    animation: tip-bob 1.6s ease-in-out infinite;
+}
+
+.hint-tip[hidden] {
+    display: none;
+}
+
+/* the little arrow pointing at the shirt */
+.hint-tip::after {
+    content: "";
+    position: absolute;
+    left: var(--arrow-x);
+    top: 100%;
+    margin-left: -7px;
+    border: 7px solid transparent;
+    border-top-color: var(--brand);
+}
+
+.hint-tip.below::after {
+    top: auto;
+    bottom: 100%;
+    border-top-color: transparent;
+    border-bottom-color: var(--brand);
+}
+
+@keyframes tip-bob {
+    50% { translate: 0 -3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hint-tip { animation: none; }
+}
