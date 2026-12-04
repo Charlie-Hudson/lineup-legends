@@ -33,7 +33,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.jinja_env.add_extension("jinja2.ext.do")
 
 # Bump to make browsers fetch the new stylesheet after a change
-ASSET_VERSION = "11"
+ASSET_VERSION = "12"
 
 
 # The site's public address, used in link previews, the sitemap and the
@@ -384,6 +384,8 @@ def create_match(mode):
     session["match"] = build_match(match)
 
     session["found_players"] = []
+    session["hints"] = {}
+    session["hints_used"] = 0
     session["mode"] = mode
 
     return True
@@ -437,6 +439,7 @@ def build_match(match):
     )
 
     return {
+        "id": match.get("id"),
         "home_team": match["home_team"],
         "away_team": match["away_team"],
         "score": (
@@ -661,7 +664,7 @@ def share_square(name, found_players, hinted_players):
     return "🟨" if name in hinted_players else "🟩"
 
 
-def daily_share_text(match, daily, found_players, streak=0):
+def daily_share_text(match, daily, found_players, streak=0, hints_used=0):
 
     # Starters a hint was used on. The hints feature adds each player's
     # full name to daily["hinted"] when a hint for them is revealed.
@@ -673,7 +676,11 @@ def daily_share_text(match, daily, found_players, streak=0):
         f"⚽ Lineup Legends Daily #{daily['number']}",
         f"{'🏆 ' if found == 22 else ''}{found}/22 "
         f"in {len(daily['guesses'])} guesses"
-        + (" 🏳️" if daily.get("gave_up") and found < 22 else ""),
+        + (" 🏳️" if daily.get("gave_up") and found < 22 else "")
+        + (
+            f" · 💡{hints_used} hint{'s' if hints_used != 1 else ''}"
+            if hints_used else ""
+        ),
     ]
 
     # One row of squares per team, goalkeeper first, no names so it
@@ -682,6 +689,7 @@ def daily_share_text(match, daily, found_players, streak=0):
 
         rows = build_rows(team)
 
+        # Yellow: found, but only after a hint
         squares = "".join(
             share_square(player["name"], found_players, hinted_players)
             for row in reversed(rows)
@@ -713,6 +721,8 @@ def clear_game():
     session.pop("result", None)
     session.pop("daily", None)
     session.pop("auto_accepted", None)
+    session.pop("hints", None)
+    session.pop("hints_used", None)
 
 
 # Bump when daily matches change (e.g. a new data source with different
@@ -743,7 +753,9 @@ def save_daily_progress():
         "found_players": session.get(
             "found_players",
             []
-        )
+        ),
+        "hints": session.get("hints") or {},
+        "hints_used": session.get("hints_used", 0)
     }
 
     # Keep today's progress and the challenge being played, so the
@@ -839,16 +851,20 @@ def play_daily(day_text):
     if progress:
 
         found_players = progress["found_players"]
+        hints = progress.get("hints") or {}
+        hints_used = progress.get("hints_used", 0)
 
         daily = {
             key: value
             for key, value in progress.items()
-            if key not in ("found_players", "v")
+            if key not in ("found_players", "v", "hints", "hints_used")
         }
 
     else:
 
         found_players = []
+        hints = {}
+        hints_used = 0
 
         daily = {
             "date": day.isoformat(),
@@ -860,6 +876,8 @@ def play_daily(day_text):
 
     session["match"] = match
     session["found_players"] = found_players
+    session["hints"] = hints
+    session["hints_used"] = hints_used
     session["daily"] = daily
     session["mode"] = "daily"
 
@@ -1137,6 +1155,9 @@ def game():
     stats = None
     rank = None
 
+    hints = session.get("hints") or {}
+    hints_used = session.get("hints_used", 0)
+
     if daily and daily["finished"]:
 
         stats = daily_stats.safe_player_stats()
@@ -1150,7 +1171,8 @@ def game():
             session["match"],
             daily,
             found_players,
-            streak
+            streak,
+            hints_used
         )
 
         if stats and daily["date"] in stats["results"]:
@@ -1178,9 +1200,139 @@ def game():
             found_players
         ),
         mode=session.get("mode"),
+        hints_allowed=hints_allowed(),
+        hint_info=hint_info(found_players, hints),
+        hints_used=hints_used,
         get_display_name=get_display_name,
         build_rows=build_rows
     )
+
+
+# ---------------------------------------------------------------
+# Hints
+#
+# Tap a shirt you can't name for a hint: first the player's
+# nationality, then their shirt number. Each hint is counted. The
+# count shows on the result and in the daily share text, where a
+# player found after a hint is a yellow square instead of green.
+# Head to head (and any mode not listed here) has no hints, so both
+# players are on equal terms.
+# ---------------------------------------------------------------
+
+HINT_MODES = {"daily", "random", "bigsix"}
+
+# 1 = nationality shown, 2 = shirt number shown as well
+MAX_HINT_LEVEL = 2
+
+
+def hints_allowed():
+
+    match = session.get("match")
+    daily = session.get("daily")
+
+    return bool(
+        match and match.get("id") and
+        session.get("mode") in HINT_MODES and
+        not (daily and daily["finished"]) and
+        daily_found_count(match, session.get("found_players", [])) < 22
+    )
+
+
+def load_hint_facts(names):
+
+    match = session.get("match") or {}
+
+    if not names or not match.get("id") or not os.path.exists(database.DB_PATH):
+        return {}
+
+    conn = database.connect()
+
+    try:
+        return database.hint_facts(conn, match["id"], names)
+    finally:
+        conn.close()
+
+
+def hint_info(found_players, hints):
+    """
+    What each hinted player's shirt shows: {name: {"level", "nationality",
+    "number"}}. Only facts already paid for are included, so the page
+    never holds a hint the player hasn't asked for. Found players only
+    need marking as hinted.
+    """
+
+    unfound = [name for name in hints if name not in found_players]
+    facts = load_hint_facts(unfound)
+
+    info = {}
+
+    for name, level in hints.items():
+
+        if name in found_players:
+            info[name] = {"level": level, "nationality": None, "number": None}
+            continue
+
+        fact = facts.get(name, {})
+
+        info[name] = {
+            "level": level,
+            "nationality": fact.get("nationality") if level >= 1 else None,
+            "number": fact.get("number") if level >= 2 else None
+        }
+
+    return info
+
+
+@app.route("/game/hint", methods=["POST"])
+def take_hint():
+
+    if not hints_allowed():
+        return redirect("/game")
+
+    try:
+        team = session["match"]["teams"][int(request.form.get("team", ""))]
+        player = team["players"][int(request.form.get("slot", ""))]
+    except (KeyError, IndexError, TypeError, ValueError):
+        return redirect("/game")
+
+    name = player["name"]
+
+    if name in session.get("found_players", []):
+        return redirect("/game")
+
+    hints = session.get("hints") or {}
+    level = hints.get(name, 0)
+
+    if level >= MAX_HINT_LEVEL:
+        return redirect("/game")
+
+    fact = load_hint_facts([name]).get(name, {})
+
+    level += 1
+
+    # No nationality on record: go straight to the shirt number rather
+    # than charge for a blank hint
+    if level == 1 and not fact.get("nationality"):
+        level = 2
+
+    if level == 2 and fact.get("number") is None:
+        session["result"] = "🤷 No more hints for this player"
+        return redirect("/game")
+
+    hints[name] = level
+    session["hints"] = hints
+    session["hints_used"] = session.get("hints_used", 0) + 1
+
+    daily = session.get("daily")
+
+    if daily:
+        hinted = daily.setdefault("hinted", [])
+        if name not in hinted:
+            hinted.append(name)
+        session["daily"] = daily
+        save_daily_progress()
+
+    return redirect("/game")
 
 
 @app.route("/game/check", methods=["POST"])

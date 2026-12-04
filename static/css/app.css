@@ -1856,6 +1856,65 @@ input {
     }
 }
 
+/* ---------- hints ---------- */
+
+.shirt.hintable {
+    cursor: pointer;
+}
+
+.shirt.hintable:hover,
+.shirt.hintable:focus-visible {
+    outline: 2px dashed rgba(255, 255, 255, 0.7);
+    outline-offset: 3px;
+}
+
+.hint-face {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: calc(var(--s) * 0.08);
+    line-height: 1;
+}
+
+.hint-num {
+    font-size: calc(var(--s) * 0.32);
+}
+
+.hint-nat {
+    font-size: calc(var(--s) * 0.14);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-top: calc(var(--s) * 0.04);
+    max-width: calc(var(--s) * 0.95);
+    overflow-wrap: anywhere;
+    max-height: 2.1em;
+    overflow: hidden;
+}
+
+.hint-badge {
+    position: absolute;
+    z-index: 3;
+    top: calc(var(--s) * -0.12);
+    right: calc(var(--s) * -0.12);
+    font-size: max(10px, calc(var(--s) * 0.2));
+    line-height: 1;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+.hint-card h2 {
+    font-size: clamp(28px, 5vh, 40px);
+}
+
+.hint-card form {
+    margin: 12px 0 8px;
+}
+
+.hint-cost {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 8px 0 0;
 /* ---------- daily leaderboard and stats ---------- */
 
 .seg-row {
