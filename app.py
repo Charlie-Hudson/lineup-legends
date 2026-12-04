@@ -2,6 +2,7 @@ import hashlib
 import os
 import random
 import secrets
+import time
 import requests
 import unicodedata
 
@@ -717,6 +718,7 @@ def clear_game():
     session.pop("found_players", None)
     session.pop("result", None)
     session.pop("daily", None)
+    session.pop("auto_accepted", None)
 
 
 def save_daily_progress():
@@ -982,10 +984,15 @@ def game():
         if daily and daily["finished"]:
             return redirect("/game")
 
-        session["result"] = check_guess(guess)
+        if just_auto_accepted(guess):
+            # Enter was pressed as the same name was being accepted
+            # while typing. It already counted, so say so.
+            session["result"] = "✅ Correct"
+        else:
+            session["result"] = check_guess(guess)
 
-        if daily:
-            record_daily_guess(session["result"])
+            if daily:
+                record_daily_guess(session["result"])
 
         # Redirect so refreshing the page doesn't resubmit the guess
         return redirect("/game")
@@ -1048,15 +1055,50 @@ def check_as_you_type():
         ""
     ).strip()
 
-    if not new_starter_match(guess):
+    starter = new_starter_match(guess)
+
+    if not starter:
         return jsonify(accepted=False)
 
     session["result"] = check_guess(guess)
+
+    session["auto_accepted"] = {
+        "name": starter,
+        "at": time.time()
+    }
 
     if daily:
         record_daily_guess(session["result"])
 
     return jsonify(accepted=True)
+
+
+# How long after a name is accepted while typing that pressing Enter on
+# the same name still counts as "Correct" rather than "Already found".
+AUTO_ACCEPT_GRACE_SECONDS = 5
+
+
+def just_auto_accepted(guess):
+    """
+    True if this guess names the player who was accepted while typing
+    a moment ago. Used once, then forgotten.
+    """
+
+    recent = session.pop("auto_accepted", None)
+
+    if not recent:
+        return False
+
+    if time.time() - recent["at"] > AUTO_ACCEPT_GRACE_SECONDS:
+        return False
+
+    starters = [
+        player["name"]
+        for team in session["match"]["teams"]
+        for player in team["players"]
+    ]
+
+    return find_best_matches(guess, starters) == [recent["name"]]
 
 
 def new_starter_match(guess):
