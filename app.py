@@ -1,10 +1,13 @@
+import hashlib
 import os
 import random
 import secrets
 import requests
 import unicodedata
 
+from datetime import date
 from datetime import datetime
+from datetime import timedelta
 
 from flask import Flask
 from flask import render_template
@@ -14,6 +17,8 @@ from flask import request
 from flask import jsonify
 
 from dotenv import load_dotenv
+
+import database
 
 load_dotenv()
 
@@ -259,12 +264,12 @@ def positions_from_formation(formation, player_count):
     return positions
 
 
-def create_match(mode):
+def match_from_api(mode, max_attempts=10):
 
-    fixture = None
-    lineups = []
+    # Fallback for when the database has no playable matches yet.
+    # Capped so a quota error or empty response can't loop forever.
 
-    while len(lineups) != 2:
+    for _ in range(max_attempts):
 
         selected_season = random.choice(
             AVAILABLE_SEASONS
@@ -276,101 +281,157 @@ def create_match(mode):
             params={
                 "league": 39,
                 "season": selected_season
-            }
+            },
+            timeout=15
         )
 
-        fixtures = response.json()["response"]
+        fixtures = response.json().get("response") or []
+
+        if mode == "bigsix":
+            fixtures = [
+                f for f in fixtures
+                if f["teams"]["home"]["name"] in BIG_SIX
+                and f["teams"]["away"]["name"] in BIG_SIX
+            ]
 
         if not fixtures:
             continue
 
         fixture = random.choice(fixtures)
 
-        if mode == "bigsix":
-
-            home_team = fixture["teams"]["home"]["name"]
-            away_team = fixture["teams"]["away"]["name"]
-
-            if (
-                home_team not in BIG_SIX or
-                away_team not in BIG_SIX
-            ):
-                continue
-
-        fixture_id = fixture["fixture"]["id"]
-
         lineup_response = requests.get(
             "https://v3.football.api-sports.io/fixtures/lineups",
             headers=headers,
             params={
-                "fixture": fixture_id
-            }
+                "fixture": fixture["fixture"]["id"]
+            },
+            timeout=15
         )
 
-        lineups = lineup_response.json()["response"]
+        lineups = lineup_response.json().get("response") or []
+
+        if len(lineups) != 2:
+            continue
+
+        return match_from_api_data(
+            fixture,
+            lineups
+        )
+
+    return None
+
+
+def match_from_api_data(fixture, lineups):
+
+    return {
+        "home_team": fixture["teams"]["home"]["name"],
+        "away_team": fixture["teams"]["away"]["name"],
+        "home_goals": fixture["goals"]["home"],
+        "away_goals": fixture["goals"]["away"],
+        "venue": fixture["fixture"]["venue"]["name"],
+        "kickoff": fixture["fixture"]["date"],
+        "season": fixture["league"]["season"],
+        "teams": [
+            {
+                "name": team["team"]["name"],
+                "formation": team["formation"],
+                "players": [
+                    {
+                        "name": p["player"]["name"],
+                        "grid": p["player"]["grid"]
+                    }
+                    for p in team["startXI"]
+                ],
+                "substitutes": [
+                    p["player"]["name"]
+                    for p in team["substitutes"]
+                ]
+            }
+            for team in lineups
+        ]
+    }
+
+
+def match_from_database(mode):
+
+    if not os.path.exists(database.DB_PATH):
+        return None
+
+    conn = database.connect()
+
+    try:
+        return database.random_match(
+            conn,
+            BIG_SIX if mode == "bigsix" else None
+        )
+    finally:
+        conn.close()
+
+
+def create_match(mode):
+
+    match = (
+        match_from_database(mode)
+        or match_from_api(mode)
+    )
+
+    if match is None:
+        return False
+
+    session["match"] = build_match(match)
+
+    session["found_players"] = []
+    session["mode"] = mode
+
+    return True
+
+
+def build_match(match):
+    """Turn a match from the database or the API into what the game shows."""
 
     teams = []
 
-    for team in lineups:
-
-        team_name = team["team"]["name"]
+    for team in match["teams"]:
 
         colours = TEAM_COLOURS.get(
-            team_name,
+            team["name"],
             {
                 "shirt": "#FF00FF",
                 "text": "#FFFFFF"
             }
         )
 
-        players = []
-
-        for player in team["startXI"]:
-
-            players.append({
-                "name": player["player"]["name"],
-                "grid": player["player"]["grid"]
-            })
-
-        substitutes = []
-
-        for player in team["substitutes"]:
-
-            substitutes.append(
-                player["player"]["name"]
-            )
-
         teams.append({
-            "name": team_name,
+            "name": team["name"],
             "formation": team["formation"],
             "shirt_colour": colours["shirt"],
             "text_colour": colours["text"],
-            "players": players,
-            "substitutes": substitutes
+            "players": team["players"],
+            "substitutes": team["substitutes"]
         })
 
     match_date = datetime.fromisoformat(
-        fixture["fixture"]["date"].replace(
+        match["kickoff"].replace(
             "Z",
             "+00:00"
         )
     )
 
-    season_start = fixture["league"]["season"]
+    season_start = match["season"]
 
     season_display = (
         f"{season_start}/"
         f"{str(season_start + 1)[-2:]}"
     )
 
-    session["match"] = {
-        "home_team": fixture["teams"]["home"]["name"],
-        "away_team": fixture["teams"]["away"]["name"],
+    return {
+        "home_team": match["home_team"],
+        "away_team": match["away_team"],
         "score": (
-            f"{fixture['goals']['home']} - "
-            f"{fixture['goals']['away']}"
+            f"{match['home_goals']} - "
+            f"{match['away_goals']}"
         ),
-        "stadium": fixture["fixture"]["venue"]["name"],
+        "stadium": match["venue"],
         "date": match_date.strftime(
             "%d %B %Y"
         ),
@@ -378,8 +439,434 @@ def create_match(mode):
         "teams": teams
     }
 
-    session["found_players"] = []
-    session["mode"] = mode
+
+# ---------------------------------------------------------------
+# Daily challenge
+#
+# Everyone gets the same match each day. The match is picked from a
+# random number generator seeded with the date, so it needs no saved
+# state on the server (Render wipes the disk on every deploy).
+# Players' results are saved in their own browser for the history page.
+# ---------------------------------------------------------------
+
+# Challenge #1 is on this date. Earlier dates have no challenge.
+DAILY_START_DATE = date(2026, 12, 1)
+
+# How many days the history page lists.
+DAILY_HISTORY_DAYS = 60
+
+# Lineups the API is missing are skipped, up to this many tries.
+DAILY_MAX_TRIES = 10
+
+try:
+    from zoneinfo import ZoneInfo
+    DAILY_TIMEZONE = ZoneInfo("Europe/London")
+except Exception:
+    DAILY_TIMEZONE = None
+
+# Built daily matches and season fixture lists, kept in memory so each
+# day's match only costs API calls the first time it is played.
+_daily_match_cache = {}
+_season_fixture_cache = {}
+
+
+def today_for_daily():
+
+    return datetime.now(DAILY_TIMEZONE).date()
+
+
+def daily_number(day):
+
+    return (day - DAILY_START_DATE).days + 1
+
+
+def parse_daily_date(text):
+
+    try:
+        day = date.fromisoformat(text)
+    except (TypeError, ValueError):
+        return None
+
+    if day < DAILY_START_DATE or day > today_for_daily():
+        return None
+
+    return day
+
+
+def get_season_fixtures(season):
+
+    if season not in _season_fixture_cache:
+
+        response = requests.get(
+            "https://v3.football.api-sports.io/fixtures",
+            headers=headers,
+            params={
+                "league": 39,
+                "season": season
+            },
+            timeout=15
+        )
+
+        fixtures = [
+            fixture
+            for fixture in response.json().get("response") or []
+            if fixture["fixture"]["status"]["short"] == "FT"
+        ]
+
+        # Sort so the order never depends on how the API returns them
+        fixtures.sort(
+            key=lambda fixture: fixture["fixture"]["id"]
+        )
+
+        if fixtures:
+            _season_fixture_cache[season] = fixtures
+
+        return fixtures
+
+    return _season_fixture_cache[season]
+
+
+def daily_pick_score(day, match_id):
+    """
+    Each match gets a score for the day, and the lowest score wins.
+    Adding more matches to the database only changes a day's pick if a
+    new match beats it, so past challenges mostly stay the same while
+    the database is still filling up.
+    """
+
+    digest = hashlib.sha256(
+        f"lineup-legends-daily-{day.isoformat()}-{match_id}".encode()
+    ).hexdigest()
+
+    return digest
+
+
+def daily_match_from_database(day):
+
+    if not os.path.exists(database.DB_PATH):
+        return None
+
+    conn = database.connect()
+
+    try:
+
+        sql, params = database._playable_query(
+            "m.id",
+            None
+        )
+
+        ids = [
+            row[0]
+            for row in conn.execute(sql, params).fetchall()
+        ]
+
+        if not ids:
+            return None
+
+        best_id = min(
+            ids,
+            key=lambda match_id: daily_pick_score(day, match_id)
+        )
+
+        sql, params = database._playable_query(
+            "m.*, h.name AS home_team, a.name AS away_team",
+            None
+        )
+
+        row = conn.execute(
+            sql + " AND m.id = ?",
+            params + [best_id]
+        ).fetchone()
+
+        return database.load_match(conn, row)
+
+    finally:
+        conn.close()
+
+
+def daily_match_from_api(day):
+
+    rng = random.Random(
+        f"lineup-legends-daily-{day.isoformat()}"
+    )
+
+    for _ in range(DAILY_MAX_TRIES):
+
+        season = rng.choice(
+            AVAILABLE_SEASONS
+        )
+
+        fixtures = get_season_fixtures(season)
+
+        if not fixtures:
+            continue
+
+        fixture = rng.choice(fixtures)
+
+        lineup_response = requests.get(
+            "https://v3.football.api-sports.io/fixtures/lineups",
+            headers=headers,
+            params={
+                "fixture": fixture["fixture"]["id"]
+            },
+            timeout=15
+        )
+
+        lineups = lineup_response.json().get("response") or []
+
+        if len(lineups) != 2:
+            continue
+
+        return match_from_api_data(
+            fixture,
+            lineups
+        )
+
+    return None
+
+
+def get_daily_match(day):
+    """
+    Today's match comes from the database. If the database has no
+    playable matches yet, it falls back to the live API.
+    """
+
+    key = day.isoformat()
+
+    if key in _daily_match_cache:
+        return _daily_match_cache[key]
+
+    match = daily_match_from_database(day)
+
+    if match is None:
+        match = daily_match_from_api(day)
+
+    if match is None:
+        return None
+
+    match = build_match(match)
+
+    _daily_match_cache[key] = match
+
+    return match
+
+
+def daily_share_text(match, daily, found_players):
+
+    lines = [
+        f"⚽ Lineup Legends Daily #{daily['number']}",
+        f"{daily_found_count(match, found_players)}/22 starters "
+        f"in {len(daily['guesses'])} guesses",
+    ]
+
+    # One row of squares per team, goalkeeper first, no names so it
+    # doesn't spoil the answer
+    for team in match["teams"]:
+
+        rows = build_rows(team)
+
+        squares = "".join(
+            "🟩" if player["name"] in found_players else "⬛"
+            for row in reversed(rows)
+            for player in row
+        )
+
+        lines.append(squares)
+
+    return "\n".join(lines)
+
+
+def daily_found_count(match, found_players):
+
+    return sum(
+        1
+        for team in match["teams"]
+        for player in team["players"]
+        if player["name"] in found_players
+    )
+
+
+def clear_game():
+
+    session.pop("match", None)
+    session.pop("found_players", None)
+    session.pop("result", None)
+    session.pop("daily", None)
+
+
+def save_daily_progress():
+    """
+    Keep the daily progress apart from the current game, so a player
+    can try a random match and come back to today's challenge.
+    """
+
+    daily = session.get("daily")
+
+    if not daily:
+        return
+
+    progress = session.get("daily_progress")
+
+    # Older cookies held a single entry
+    if not isinstance(progress, dict) or "date" in progress:
+        progress = {}
+
+    progress[daily["date"]] = {
+        **daily,
+        "found_players": session.get(
+            "found_players",
+            []
+        )
+    }
+
+    # Keep today's progress and the challenge being played, so the
+    # session cookie stays small
+    keep = {
+        today_for_daily().isoformat(),
+        daily["date"]
+    }
+
+    session["daily_progress"] = {
+        key: value
+        for key, value in progress.items()
+        if key in keep
+    }
+
+
+def record_daily_guess(result):
+
+    daily = session.get("daily")
+
+    if not daily or daily["finished"]:
+        return
+
+    # c = correct, b = on the bench, w = not in the squad
+    if result.startswith("✅"):
+        daily["guesses"].append("c")
+    elif result.startswith("🟡"):
+        daily["guesses"].append("b")
+    elif result.startswith("❌"):
+        daily["guesses"].append("w")
+
+    found = daily_found_count(
+        session["match"],
+        session.get("found_players", [])
+    )
+
+    if found == 22:
+        daily["finished"] = True
+
+    session["daily"] = daily
+    save_daily_progress()
+
+
+@app.route("/daily")
+def play_daily_today():
+
+    return redirect(
+        f"/daily/{today_for_daily().isoformat()}"
+    )
+
+
+@app.route("/daily/<day_text>")
+def play_daily(day_text):
+
+    day = parse_daily_date(day_text)
+
+    if day is None:
+        return redirect("/daily/history")
+
+    match = get_daily_match(day)
+
+    if match is None:
+        return render_template(
+            "daily_unavailable.html",
+            number=daily_number(day),
+            day=day
+        )
+
+    save_daily_progress()
+    clear_game()
+
+    progress = session.get("daily_progress") or {}
+
+    progress = progress.get(day.isoformat())
+
+    if progress:
+
+        found_players = progress["found_players"]
+
+        daily = {
+            key: value
+            for key, value in progress.items()
+            if key != "found_players"
+        }
+
+    else:
+
+        found_players = []
+
+        daily = {
+            "date": day.isoformat(),
+            "number": daily_number(day),
+            "guesses": [],
+            "finished": False,
+            "gave_up": False
+        }
+
+    session["match"] = match
+    session["found_players"] = found_players
+    session["daily"] = daily
+    session["mode"] = "daily"
+
+    save_daily_progress()
+
+    return redirect("/game")
+
+
+@app.route("/daily/give-up", methods=["POST"])
+def give_up_daily():
+
+    daily = session.get("daily")
+
+    if daily and not daily["finished"]:
+
+        daily["finished"] = True
+        daily["gave_up"] = True
+        session["daily"] = daily
+
+        save_daily_progress()
+
+    return redirect("/game")
+
+
+@app.route("/daily/history")
+def daily_history():
+
+    today = today_for_daily()
+
+    days = []
+
+    for offset in range(DAILY_HISTORY_DAYS):
+
+        day = today - timedelta(days=offset)
+
+        if day < DAILY_START_DATE:
+            break
+
+        days.append({
+            "date": day.isoformat(),
+            "number": daily_number(day),
+            "label": day.strftime("%a %d %b %Y"),
+            "is_today": day == today
+        })
+
+    return render_template(
+        "daily_history.html",
+        days=days
+    )
+
+    return True
 
 
 @app.route("/")
@@ -393,9 +880,8 @@ def title_screen():
 @app.route("/play/random")
 def play_random():
 
-    session.pop("match", None)
-    session.pop("found_players", None)
-    session.pop("result", None)
+    save_daily_progress()
+    clear_game()
 
     create_match("random")
 
@@ -405,9 +891,8 @@ def play_random():
 @app.route("/play/bigsix")
 def play_bigsix():
 
-    session.pop("match", None)
-    session.pop("found_players", None)
-    session.pop("result", None)
+    save_daily_progress()
+    clear_game()
 
     create_match("bigsix")
 
@@ -427,20 +912,47 @@ def game():
             ""
         ).strip()
 
+        daily = session.get("daily")
+
+        if daily and daily["finished"]:
+            return redirect("/game")
+
         session["result"] = check_guess(guess)
+
+        if daily:
+            record_daily_guess(session["result"])
 
         # Redirect so refreshing the page doesn't resubmit the guess
         return redirect("/game")
 
     result = session.pop("result", "")
 
+    found_players = session.get(
+        "found_players",
+        []
+    )
+
+    daily = session.get("daily")
+
+    share_text = None
+
+    if daily and daily["finished"]:
+        share_text = daily_share_text(
+            session["match"],
+            daily,
+            found_players
+        )
+
     return render_template(
         "index.html",
         match=session["match"],
         result=result,
-        found_players=session.get(
-            "found_players",
-            []
+        found_players=found_players,
+        daily=daily,
+        share_text=share_text,
+        found_count=daily_found_count(
+            session["match"],
+            found_players
         ),
         get_display_name=get_display_name,
         build_rows=build_rows
@@ -460,6 +972,11 @@ def check_as_you_type():
     if "match" not in session:
         return jsonify(accepted=False)
 
+    daily = session.get("daily")
+
+    if daily and daily["finished"]:
+        return jsonify(accepted=False)
+
     guess = request.form.get(
         "guess",
         ""
@@ -469,6 +986,9 @@ def check_as_you_type():
         return jsonify(accepted=False)
 
     session["result"] = check_guess(guess)
+
+    if daily:
+        record_daily_guess(session["result"])
 
     return jsonify(accepted=True)
 
@@ -575,14 +1095,16 @@ def check_guess(guess):
 @app.route("/new-game")
 def new_game():
 
-    session.pop("match", None)
-    session.pop("found_players", None)
-    session.pop("result", None)
-
     mode = session.get(
         "mode",
         "random"
     )
+
+    if mode == "daily":
+        return redirect("/daily")
+
+    save_daily_progress()
+    clear_game()
 
     create_match(mode)
 
@@ -592,9 +1114,8 @@ def new_game():
 @app.route("/main-menu")
 def main_menu():
 
-    session.pop("match", None)
-    session.pop("found_players", None)
-    session.pop("result", None)
+    save_daily_progress()
+    clear_game()
 
     return redirect("/")
 
