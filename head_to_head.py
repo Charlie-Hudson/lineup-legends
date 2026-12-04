@@ -130,18 +130,23 @@ def _start_game(mode, names):
     return True
 
 
-def _find_players(match, guess, key):
+def _find_players(match, guess, key, typos=True):
+    """Starters (key "players") or subs the guess names. The other group
+    is passed along so a spelling slip can't land on the wrong player."""
 
-    names = []
+    starters = []
+    substitutes = []
 
     for team in match["teams"]:
+        starters += [player["name"] for player in team["players"]]
+        substitutes += team["substitutes"]
 
-        if key == "players":
-            names += [player["name"] for player in team["players"]]
-        else:
-            names += team["substitutes"]
+    if key == "players":
+        names, rivals = starters, substitutes
+    else:
+        names, rivals = substitutes, starters
 
-    return _find_best_matches(guess, names)
+    return _find_best_matches(guess, names, rivals=rivals, typos=typos)
 
 
 def turn_seconds(state):

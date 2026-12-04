@@ -1,6 +1,8 @@
+import functools
 import hashlib
 import os
 import secrets
+import sqlite3
 import time
 import unicodedata
 
@@ -216,7 +218,168 @@ def player_matches(guess, player_name):
     return match_strength(guess, player_name) > 0
 
 
-def find_best_matches(guess, names):
+# Spelling slips. A guess that isn't an exact match can still count if it
+# is only a letter or two off one of the player's names, e.g. "Arnautovich"
+# for Arnautović or "Odegard" for Ødegaard. Longer names allow more slips.
+# Short names (four letters or fewer) must be spelled right, so "Kane" can
+# never turn into "Kante". Names of 5 to 8 letters allow one slip, 9 or
+# more allow two.
+def allowed_typos(name):
+
+    length = len(name.replace(" ", ""))
+
+    if length >= 9:
+        return 2
+
+    if length >= 5:
+        return 1
+
+    return 0
+
+
+def typo_distance(a, b):
+    """
+    How many single letter changes turn a into b: a letter added, removed,
+    swapped for another, or two neighbouring letters the wrong way round.
+    """
+
+    previous_previous = None
+    previous = list(range(len(b) + 1))
+
+    for i, char_a in enumerate(a, 1):
+
+        current = [i] + [0] * len(b)
+
+        for j, char_b in enumerate(b, 1):
+
+            cost = 0 if char_a == char_b else 1
+
+            current[j] = min(
+                previous[j] + 1,
+                current[j - 1] + 1,
+                previous[j - 1] + cost
+            )
+
+            if (
+                previous_previous is not None and
+                i > 1 and j > 1 and
+                char_a == b[j - 2] and
+                a[i - 2] == char_b
+            ):
+                current[j] = min(
+                    current[j],
+                    previous_previous[j - 2] + 1
+                )
+
+        previous_previous, previous = previous, current
+
+    return previous[-1]
+
+
+def typo_score(guess, player_name):
+    """
+    The fewest slips between the guess and any name the player answers to,
+    or None if the guess isn't close enough to count.
+    """
+
+    guess = normalise_text(guess)
+    parts = normalise_text(player_name).split()
+
+    if not guess or not parts:
+        return None
+
+    # Surnames and the full name only. First names are left out, because
+    # a slip on "Aaron" or "David" is far more likely to be another
+    # player's surname (Aarons, Davis) than a typo.
+    targets = {" ".join(parts)}
+
+    if len(parts) == 1:
+        targets.add(parts[0])
+    else:
+        targets.add(" ".join(parts[1:]))
+
+        for part in parts[1:]:
+            if len(part) > 2:
+                targets.add(part)
+
+    best = None
+
+    for target in targets:
+
+        # The first letter has to be right. People rarely get it wrong, and
+        # it stops "Mane" style guesses drifting onto a different player.
+        if target[0] != guess[0]:
+            continue
+
+        limit = min(
+            allowed_typos(target),
+            allowed_typos(guess)
+        )
+
+        if limit == 0:
+            continue
+
+        distance = typo_distance(guess, target)
+
+        if 0 < distance <= limit and (best is None or distance < best):
+            best = distance
+
+    return best
+
+
+@functools.lru_cache(maxsize=1)
+def known_player_names():
+    """
+    Every surname and full name in the match database, spelled the way
+    normalise_text writes them. Loaded once.
+    """
+
+    names = set()
+
+    if not os.path.exists(database.DB_PATH):
+        return frozenset()
+
+    try:
+        conn = database.connect()
+
+        try:
+            rows = conn.execute("SELECT name FROM players").fetchall()
+        finally:
+            conn.close()
+
+    except sqlite3.Error:
+        return frozenset()
+
+    for (name,) in rows:
+
+        parts = normalise_text(name).split()
+
+        if not parts:
+            continue
+
+        names.add(" ".join(parts))
+
+        if len(parts) >= 2:
+            names.add(" ".join(parts[1:]))
+            names.add(parts[-1])
+
+    return frozenset(names)
+
+
+def find_best_matches(guess, names, rivals=(), typos=True):
+    """
+    The players in names that the guess most likely means.
+
+    rivals are other players in the same match who aren't being looked for
+    (the bench when checking starters, and the other way round). They stop
+    a spelling slip from landing on the wrong person: if the guess is an
+    exact match for a rival, or a rival is at least as close a spelling,
+    nobody in names is returned.
+
+    With typos False only exact matches count. That is used while the
+    player is still typing, so a half typed name never jumps to someone
+    who merely looks similar.
+    """
 
     scored = [
         (match_strength(guess, name), name)
@@ -228,13 +391,46 @@ def find_best_matches(guess, names):
         default=0
     )
 
-    if best == 0:
+    if best > 0:
+        return [
+            name
+            for score, name in scored
+            if score == best
+        ]
+
+    if not typos:
         return []
+
+    if any(match_strength(guess, rival) > 0 for rival in rivals):
+        return []
+
+    # "Matic" is a real player, so it's never read as a slip for Matip
+    if normalise_text(guess) in known_player_names():
+        return []
+
+    close = [
+        (typo_score(guess, name), name)
+        for name in names
+    ]
+
+    close = [(score, name) for score, name in close if score is not None]
+
+    if not close:
+        return []
+
+    closest = min(score for score, _ in close)
+
+    for rival in rivals:
+
+        score = typo_score(guess, rival)
+
+        if score is not None and score <= closest:
+            return []
 
     return [
         name
-        for score, name in scored
-        if score == best
+        for score, name in close
+        if score == closest
     ]
 
 
@@ -1616,9 +1812,10 @@ def new_starter_match(guess):
         for player in team["players"]
     ]
 
+    # Exact names only while typing: spelling slips count on Submit
     unfound = [
         name
-        for name in find_best_matches(guess, starters)
+        for name in find_best_matches(guess, starters, typos=False)
         if name not in found_players
     ]
 
@@ -1644,9 +1841,16 @@ def check_guess(guess):
         for player in team["players"]
     ]
 
+    substitutes = [
+        name
+        for team in session["match"]["teams"]
+        for name in team["substitutes"]
+    ]
+
     matches = find_best_matches(
         guess,
-        starters
+        starters,
+        rivals=substitutes
     )
 
     if matches:
@@ -1676,15 +1880,10 @@ def check_guess(guess):
 
         return "✅ Correct"
 
-    substitutes = [
-        name
-        for team in session["match"]["teams"]
-        for name in team["substitutes"]
-    ]
-
     bench_matches = find_best_matches(
         guess,
-        substitutes
+        substitutes,
+        rivals=starters
     )
 
     if bench_matches:
