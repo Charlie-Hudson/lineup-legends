@@ -1,9 +1,7 @@
 import hashlib
 import os
-import random
 import secrets
 import time
-import requests
 import unicodedata
 
 from datetime import date
@@ -68,15 +66,6 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(days=60),
 )
 
-API_KEY = os.getenv("API_FOOTBALL_KEY")
-
-headers = {
-    "x-apisports-key": API_KEY
-}
-
-AVAILABLE_SEASONS = list(
-    range(2016, 2025)
-)
 
 BIG_SIX = [
     "Arsenal",
@@ -366,93 +355,6 @@ def rows_from_letters_only(players, order):
     return [counts[band] for band in sorted(counts)]
 
 
-def match_from_api(mode, max_attempts=10):
-
-    # Fallback for when the database has no playable matches yet.
-    # Capped so a quota error or empty response can't loop forever.
-
-    for _ in range(max_attempts):
-
-        selected_season = random.choice(
-            AVAILABLE_SEASONS
-        )
-
-        response = requests.get(
-            "https://v3.football.api-sports.io/fixtures",
-            headers=headers,
-            params={
-                "league": 39,
-                "season": selected_season
-            },
-            timeout=15
-        )
-
-        fixtures = response.json().get("response") or []
-
-        if mode == "bigsix":
-            fixtures = [
-                f for f in fixtures
-                if f["teams"]["home"]["name"] in BIG_SIX
-                and f["teams"]["away"]["name"] in BIG_SIX
-            ]
-
-        if not fixtures:
-            continue
-
-        fixture = random.choice(fixtures)
-
-        lineup_response = requests.get(
-            "https://v3.football.api-sports.io/fixtures/lineups",
-            headers=headers,
-            params={
-                "fixture": fixture["fixture"]["id"]
-            },
-            timeout=15
-        )
-
-        lineups = lineup_response.json().get("response") or []
-
-        if len(lineups) != 2:
-            continue
-
-        return match_from_api_data(
-            fixture,
-            lineups
-        )
-
-    return None
-
-
-def match_from_api_data(fixture, lineups):
-
-    return {
-        "home_team": fixture["teams"]["home"]["name"],
-        "away_team": fixture["teams"]["away"]["name"],
-        "home_goals": fixture["goals"]["home"],
-        "away_goals": fixture["goals"]["away"],
-        "venue": fixture["fixture"]["venue"]["name"],
-        "kickoff": fixture["fixture"]["date"],
-        "season": fixture["league"]["season"],
-        "teams": [
-            {
-                "name": team["team"]["name"],
-                "formation": team["formation"],
-                "players": [
-                    {
-                        "name": p["player"]["name"],
-                        "grid": p["player"]["grid"],
-                        "pos": p["player"].get("pos")
-                    }
-                    for p in team["startXI"]
-                ],
-                "substitutes": [
-                    p["player"]["name"]
-                    for p in team["substitutes"]
-                ]
-            }
-            for team in lineups
-        ]
-    }
 
 
 def match_from_database(mode):
@@ -473,10 +375,7 @@ def match_from_database(mode):
 
 def create_match(mode):
 
-    match = (
-        match_from_database(mode)
-        or match_from_api(mode)
-    )
+    match = match_from_database(mode)
 
     if match is None:
         return False
@@ -567,19 +466,14 @@ DAILY_START_DATE = date(2026, 12, 1)
 # How many days the history page lists.
 DAILY_HISTORY_DAYS = 60
 
-# Lineups the API is missing are skipped, up to this many tries.
-DAILY_MAX_TRIES = 10
-
 try:
     from zoneinfo import ZoneInfo
     DAILY_TIMEZONE = ZoneInfo("Europe/London")
 except Exception:
     DAILY_TIMEZONE = None
 
-# Built daily matches and season fixture lists, kept in memory so each
-# day's match only costs API calls the first time it is played.
+# Built daily matches, kept in memory so each day's match is only built once
 _daily_match_cache = {}
-_season_fixture_cache = {}
 
 
 def today_for_daily():
@@ -604,38 +498,6 @@ def parse_daily_date(text):
 
     return day
 
-
-def get_season_fixtures(season):
-
-    if season not in _season_fixture_cache:
-
-        response = requests.get(
-            "https://v3.football.api-sports.io/fixtures",
-            headers=headers,
-            params={
-                "league": 39,
-                "season": season
-            },
-            timeout=15
-        )
-
-        fixtures = [
-            fixture
-            for fixture in response.json().get("response") or []
-            if fixture["fixture"]["status"]["short"] == "FT"
-        ]
-
-        # Sort so the order never depends on how the API returns them
-        fixtures.sort(
-            key=lambda fixture: fixture["fixture"]["id"]
-        )
-
-        if fixtures:
-            _season_fixture_cache[season] = fixtures
-
-        return fixtures
-
-    return _season_fixture_cache[season]
 
 
 def daily_pick_score(day, match_key):
@@ -766,51 +628,10 @@ def daily_match_from_database(day):
         conn.close()
 
 
-def daily_match_from_api(day):
-
-    rng = random.Random(
-        f"lineup-legends-daily-{day.isoformat()}"
-    )
-
-    for _ in range(DAILY_MAX_TRIES):
-
-        season = rng.choice(
-            AVAILABLE_SEASONS
-        )
-
-        fixtures = get_season_fixtures(season)
-
-        if not fixtures:
-            continue
-
-        fixture = rng.choice(fixtures)
-
-        lineup_response = requests.get(
-            "https://v3.football.api-sports.io/fixtures/lineups",
-            headers=headers,
-            params={
-                "fixture": fixture["fixture"]["id"]
-            },
-            timeout=15
-        )
-
-        lineups = lineup_response.json().get("response") or []
-
-        if len(lineups) != 2:
-            continue
-
-        return match_from_api_data(
-            fixture,
-            lineups
-        )
-
-    return None
-
 
 def get_daily_match(day):
     """
-    Today's match comes from the database. If the database has no
-    playable matches yet, it falls back to the live API.
+    Today's match comes from the match database (data/lineup_legends.db).
     """
 
     key = day.isoformat()
@@ -819,9 +640,6 @@ def get_daily_match(day):
         return _daily_match_cache[key]
 
     match = daily_match_from_database(day)
-
-    if match is None:
-        match = daily_match_from_api(day)
 
     if match is None:
         return None
