@@ -404,5 +404,15 @@ def main_menu():
     return redirect("/")
 
 
+from head_to_head import init_head_to_head
+
+init_head_to_head(
+    app,
+    create_match,
+    player_matches,
+    get_display_name
+)
+
+
 if __name__ == "__main__":
     app.run(debug=True)
