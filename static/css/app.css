@@ -1915,6 +1915,8 @@ input {
     font-size: 13px;
     color: var(--muted);
     margin: 8px 0 0;
+}
+
 /* ---------- daily leaderboard and stats ---------- */
 
 .seg-row {
@@ -2067,6 +2069,7 @@ input {
     .stats.five .stat-label {
         font-size: 10px;
     }
+}
 
 .mode-pick.two {
     grid-template-columns: repeat(2, 1fr);
