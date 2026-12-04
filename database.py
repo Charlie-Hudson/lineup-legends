@@ -238,8 +238,10 @@ def _playable_query(select, team_names, season=None):
         params = list(team_names) + list(team_names)
 
     if season is not None:
-        sql += " AND m.season = ?"
-        params.append(season)
+        # One season (start year) or a list of them
+        years = [season] if isinstance(season, int) else list(season)
+        sql += f" AND m.season IN ({','.join('?' * len(years))})"
+        params += years
 
     return sql, params
 
@@ -249,7 +251,8 @@ def random_match(conn, team_names=None, season=None):
     Pick a random match with full lineups.
 
     team_names limits it to matches where both sides are in the list
-    (Big Six mode). season (start year) limits it to one season.
+    (Big Six mode). season (a start year, or a list of them) limits it
+    to those seasons.
     Returns None if nothing qualifies.
     """
 
