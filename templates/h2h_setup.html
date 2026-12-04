@@ -123,6 +123,17 @@ h1 {
 }
 
 
+.daily {
+    background: #f59e0b;
+    color: #111827;
+}
+
+.error {
+    color: #f87171;
+    font-size: 22px;
+    margin-bottom: 20px;
+}
+
 .back-link {
     display: inline-block;
     margin-top: 10px;
@@ -151,11 +162,19 @@ h1 {
 </div>
 
 <div class="h2h-names">
-    <input name="player1" autofocus placeholder="Player 1" maxlength="20" autocomplete="off">
-    <input name="player2" placeholder="Player 2" maxlength="20" autocomplete="off">
+    <input name="player1" autofocus value="{{ names[0] }}" placeholder="Player 1" maxlength="20" autocomplete="off">
+    <input name="player2" value="{{ names[1] }}" placeholder="Player 2" maxlength="20" autocomplete="off">
 </div>
 
+{% if error %}
+<div class="error">{{ error }}</div>
+{% endif %}
+
 <div class="h2h-buttons">
+
+<button class="mode-button daily" type="submit" name="mode" value="daily">
+    📅 Daily
+</button>
 
 <button class="mode-button random" type="submit" name="mode" value="random">
     🎲 Random

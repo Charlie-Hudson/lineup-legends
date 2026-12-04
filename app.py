@@ -1127,7 +1127,8 @@ init_head_to_head(
     create_match,
     find_best_matches,
     get_display_name,
-    build_rows
+    build_rows,
+    lambda: get_daily_match(today_for_daily())
 )
 
 

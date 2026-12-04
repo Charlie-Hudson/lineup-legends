@@ -35,6 +35,7 @@ GRACE_SECONDS = 2
 
 # mode key -> label shown on the board
 H2H_MODES = {
+    "daily": "Daily Challenge",
     "random": "Random Match",
     "bigsix": "Big Six Matchup",
 }
@@ -46,6 +47,7 @@ _create_match = None
 _find_best_matches = None
 _get_display_name = None
 _build_rows = None
+_daily_match = None
 
 
 def init_head_to_head(
@@ -53,16 +55,19 @@ def init_head_to_head(
     create_match,
     find_best_matches,
     get_display_name,
-    build_rows
+    build_rows,
+    daily_match
 ):
+    """daily_match() returns today's daily challenge match, or None."""
 
     global _create_match, _find_best_matches
-    global _get_display_name, _build_rows
+    global _get_display_name, _build_rows, _daily_match
 
     _create_match = create_match
     _find_best_matches = find_best_matches
     _get_display_name = get_display_name
     _build_rows = build_rows
+    _daily_match = daily_match
 
     app.register_blueprint(bp)
 
@@ -74,14 +79,38 @@ def _clean_name(raw, fallback):
     return name or fallback
 
 
+SOLO_KEYS = ("match", "found_players", "mode")
+
+
+def _new_match(mode):
+    """A fresh match for head to head, or None if none could be loaded."""
+
+    if mode == "daily":
+        # Same fixture as today's solo daily challenge. Head to head games
+        # don't count towards the daily streak or history.
+        return _daily_match()
+
+    # create_match() writes the solo game's session keys. Keep any solo
+    # game in progress safe and take the new match for head to head.
+    saved = {key: session[key] for key in SOLO_KEYS if key in session}
+
+    try:
+        if not _create_match(mode):
+            return None
+        return session["match"]
+    finally:
+        for key in SOLO_KEYS:
+            session.pop(key, None)
+        session.update(saved)
+
+
 def _start_game(mode, names):
+    """Start a game. Returns False if no match could be loaded."""
 
-    # create_match() stores the fixture in session["match"]. Move it into
-    # the head to head state so it doesn't leak into the solo game.
-    _create_match(mode)
+    match = _new_match(mode)
 
-    match = session.pop("match")
-    session.pop("found_players", None)
+    if match is None:
+        return False
 
     session["h2h"] = {
         "mode": mode,
@@ -97,6 +126,8 @@ def _start_game(mode, names):
         "game_over": False,
         "turn_started": time.time(),
     }
+
+    return True
 
 
 def _find_players(match, guess, key):
@@ -252,7 +283,16 @@ def _end_turn(state):
 @bp.route("/h2h/new")
 def h2h_setup():
 
-    return render_template("h2h_setup.html")
+    return render_template("h2h_setup.html", names=["", ""], error="")
+
+
+def _no_match(names):
+
+    return render_template(
+        "h2h_setup.html",
+        names=names,
+        error="Couldn't load a match right now. Please try again.",
+    )
 
 
 @bp.route("/h2h/start", methods=["POST"])
@@ -268,7 +308,8 @@ def h2h_start():
         _clean_name(request.form.get("player2"), "Player 2"),
     ]
 
-    _start_game(mode, names)
+    if not _start_game(mode, names):
+        return _no_match(names)
 
     return redirect("/h2h")
 
@@ -284,7 +325,8 @@ def h2h_rematch():
     names = [player["name"] for player in state["players"]]
 
     # Whoever went second last time goes first this time
-    _start_game(state["mode"], names[::-1])
+    if not _start_game(state["mode"], names[::-1]):
+        return _no_match(names)
 
     return redirect("/h2h")
 
