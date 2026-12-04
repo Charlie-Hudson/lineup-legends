@@ -75,6 +75,23 @@ NOT_A_FOOTBALL_COUNTRY = {"United Kingdom", "Kingdom of Great Britain", "Soviet 
 # football team" (Wikidata uses both). Youth teams are dropped by name below.
 NATIONAL_TEAM_KINDS = "wd:Q6979593 wd:Q135408445"
 
+# Players Wikidata couldn't settle, checked by hand. Applied last, so they
+# always win.
+CHECKED_BY_HAND = {
+    "Andrew Dawson": "England", "Andy Griffin": "England",
+    "Ashley R. Westwood": "England", "Benni McCarthy": "South Africa",
+    "Daniel Potts": "England", "Darius Vassell": "England",
+    "Do-Heon Kim": "Korea, South", "Elliott L. Ward": "England",
+    "Ethan Wady": "United States", "Euan Pollock": "England",
+    "Franck Queudrue": "France", "Joe Wormleighton": "England",
+    "Jonathan Spector": "United States", "Jonathon Grounds": "England",
+    "Jordan Spence": "England", "Kieren Westwood": "Ireland",
+    "Matt Duke": "England", "Pedro Pele Monteiro": "Cape Verde",
+    "Shaleum Logan": "England", "Stuart Holden": "United States",
+    "Tugay Kerimoglou": "Türkiye", "Won-Hee Cho": "Korea, South",
+    "Zak Whitbread": "United States", "Zat Knight": "England",
+}
+
 # England, Scotland, Wales, Northern Ireland.
 HOME_NATIONS = {"Q21": "England", "Q22": "Scotland", "Q25": "Wales", "Q26": "Northern Ireland"}
 
@@ -378,6 +395,8 @@ def main():
     conn.executemany("UPDATE players SET nationality = ? WHERE id = ?",
                      [(c, pid) for pid, c, _ in fills] +
                      [(new, pid) for pid, _, new, _ in changes])
+    conn.executemany("UPDATE players SET nationality = ? WHERE name = ?",
+                     [(c, name) for name, c in CHECKED_BY_HAND.items()])
     conn.commit()
     after = conn.execute(
         "SELECT COUNT(*) FROM players WHERE nationality IS NOT NULL AND nationality != ''"
