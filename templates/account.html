@@ -16,6 +16,29 @@
         <h1 class="display">{{ user.username }}</h1>
         <p class="lead">{{ games_played }} online {{ "game" if games_played == 1 else "games" }} finished</p>
 
+        <div class="email-box">
+            {% if email %}
+            <div class="email-line">
+                <span class="email-addr">✉️ {{ email.email }}</span>
+                {% if email.verified_at %}<span class="chip ok">Confirmed</span>{% else %}<span class="chip warn">Not confirmed</span>{% endif %}
+            </div>
+            {% if not email.verified_at %}
+            <form method="POST" action="/account/resend" class="email-line">
+                <span class="muted small">{% if note == "resent" %}✓ Sent. Check your inbox and spam.{% elif note == "resend_failed" %}Couldn't send right now. Try again later.{% else %}Check your inbox for our link.{% endif %}</span>
+                <button class="btn btn-sm" type="submit">Resend</button>
+            </form>
+            {% endif %}
+            <form method="POST" action="/account/marketing" class="email-line">
+                <label class="check"><input type="checkbox" name="marketing" value="1" {% if email.marketing_opt_in %}checked{% endif %} onchange="this.form.submit()">
+                <span>Email me news, new features and offers</span></label>
+                <noscript><button class="btn btn-sm" type="submit">Save</button></noscript>
+            </form>
+            <a class="small" href="/account/email">Change email</a>
+            {% else %}
+            <a class="btn btn-primary wide" href="/account/email">Add your email</a>
+            {% endif %}
+        </div>
+
         <form method="POST" action="/logout">
             <button class="btn btn-lg wide" type="submit">Log out</button>
         </form>
@@ -23,7 +46,7 @@
         <details class="danger-zone" {% if error %}open{% endif %}>
             <summary>Delete my account</summary>
             <form method="POST" class="stack">
-                <p class="muted">This deletes your account and your online games straight away. It can't be undone.</p>
+                <p class="muted">This deletes your account, email and online games straight away. It can't be undone.</p>
                 <input class="text-input" name="password" type="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password">
                 {% if error %}<div class="error">{{ error }}</div>{% endif %}
                 <button class="btn btn-danger" type="submit">Delete forever</button>

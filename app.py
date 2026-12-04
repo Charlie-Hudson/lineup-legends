@@ -34,13 +34,14 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.jinja_env.add_extension("jinja2.ext.do")
 
 # Bump to make browsers fetch the new stylesheet after a change
-ASSET_VERSION = "6"
+ASSET_VERSION = "7"
 
 
 # The site's public address, used in link previews. Set SITE_URL on Render
 # once the custom domain is live (e.g. https://lineuplegendsgame.com);
 # until then the address the page was loaded from is used.
 SITE_URL = os.getenv("SITE_URL", "").rstrip("/")
+app.config["SITE_URL"] = SITE_URL
 
 
 @app.context_processor

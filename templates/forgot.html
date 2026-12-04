@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}Forgot password · Lineup Legends{% endblock %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+    {% endcall %}
+
+    <form class="card panel narrow" method="POST" style="margin: auto;">
+
+        <h1 class="display">Forgot password</h1>
+
+        {% if sent %}
+        <p class="lead">If that email has an account, we've sent it a link to choose a new password. It works for an hour. Check your spam folder too.</p>
+        <a class="btn btn-primary btn-lg" href="/login">Back to log in</a>
+        {% else %}
+        <p class="lead">Enter your account's email and we'll send you a link to choose a new password.</p>
+        <label class="field">
+            <span>Email</span>
+            <input name="email" type="email" maxlength="254" required autofocus autocomplete="email" autocapitalize="off" spellcheck="false">
+        </label>
+        {% if error %}<div class="error">{{ error }}</div>{% endif %}
+        <button class="btn btn-primary btn-lg" type="submit">Send link</button>
+        <p class="lead small"><a href="/login">Back to log in</a></p>
+        {% endif %}
+
+    </form>
+
+</div>
+{% endblock %}

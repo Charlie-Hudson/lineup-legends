@@ -1709,3 +1709,71 @@ input {
     text-decoration: none;
     flex-shrink: 0;
 }
+
+/* ---------- account email ---------- */
+
+.email-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+}
+
+.email-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 0;
+}
+
+.email-addr {
+    overflow-wrap: anywhere;
+}
+
+.email-box a:not(.btn) {
+    color: var(--brand);
+}
+
+.chip.ok {
+    color: var(--brand);
+}
+
+.chip.warn {
+    color: var(--p0);
+}
+
+.account-form {
+    gap: clamp(6px, 1.2vh, 12px);
+}
+
+.account-form .check {
+    font-size: 13px;
+}
+
+.account-form h1 {
+    font-size: clamp(30px, 5vh, 48px);
+}
+
+.account-form .field {
+    gap: 2px;
+}
+
+.account-form .field input {
+    padding: 9px 12px;
+}
+
+.account-form .check input {
+    width: 18px;
+    height: 18px;
+}
+
+@media (max-height: 600px) {
+    .account-form .field small {
+        display: none;
+    }
+}

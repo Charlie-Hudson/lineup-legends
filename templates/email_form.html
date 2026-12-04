@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}Your email · Lineup Legends{% endblock %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+    {% endcall %}
+
+    <form class="card panel narrow" method="POST" style="margin: auto;">
+
+        <h1 class="display">{% if adding %}Add your email{% else %}Change email{% endif %}</h1>
+        <p class="lead">{% if adding %}Accounts now need an email, so you can reset your password if you forget it. It's never shown to anyone.{% else %}We'll send a link to confirm the new address.{% endif %}</p>
+
+        <input type="hidden" name="next" value="{{ next_url }}">
+
+        <label class="field">
+            <span>Email</span>
+            <input name="email" type="email" value="{{ email }}" maxlength="254" required autofocus autocomplete="email" autocapitalize="off" spellcheck="false">
+        </label>
+
+        <label class="check">
+            <input type="checkbox" name="marketing" value="1" {% if marketing %}checked{% endif %}>
+            <span>Email me news, new features and offers. Optional, and you can stop any time.</span>
+        </label>
+
+        {% if error %}<div class="error">{{ error }}</div>{% endif %}
+
+        <button class="btn btn-primary btn-lg" type="submit">Save</button>
+        {% if not adding %}<a class="btn" href="/account">Cancel</a>{% endif %}
+
+    </form>
+
+</div>
+{% endblock %}

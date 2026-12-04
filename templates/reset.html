@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}New password · Lineup Legends{% endblock %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+    {% endcall %}
+
+    <form class="card panel narrow" method="POST" style="margin: auto;">
+        <h1 class="display">New password</h1>
+        <p class="lead">Choose a new password for <strong>{{ username }}</strong>.</p>
+        <input type="text" name="username" value="{{ username }}" autocomplete="username" hidden>
+        <label class="field">
+            <span>New password</span>
+            <input name="password" type="password" minlength="8" required autofocus autocomplete="new-password">
+            <small>At least 8 characters.</small>
+        </label>
+        {% if error %}<div class="error">{{ error }}</div>{% endif %}
+        <button class="btn btn-primary btn-lg" type="submit">Save password</button>
+    </form>
+
+</div>
+{% endblock %}
