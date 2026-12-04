@@ -99,6 +99,8 @@ TEAM_COLOURS = {
     "Fulham": {"shirt": "#FFFFFF", "text": "#000000"},
     "Huddersfield": {"shirt": "#0E63AD", "text": "#FFFFFF"},
     "Hull City": {"shirt": "#F4A300", "text": "#000000"},
+    "QPR": {"shirt": "#1D5BA4", "text": "#FFFFFF"},
+    "Reading": {"shirt": "#004494", "text": "#FFFFFF"},
     "Ipswich": {"shirt": "#0057B8", "text": "#FFFFFF"},
     "Leeds": {"shirt": "#FFFFFF", "text": "#000000"},
     "Leicester": {"shirt": "#003090", "text": "#FFFFFF"},
@@ -120,7 +122,20 @@ TEAM_COLOURS = {
     "Watford": {"shirt": "#FBEE23", "text": "#000000"},
     "West Brom": {"shirt": "#122F67", "text": "#FFFFFF"},
     "West Ham": {"shirt": "#7A263A", "text": "#FFFFFF"},
+    "Wigan": {"shirt": "#1D59AF", "text": "#FFFFFF"},
     "Wolves": {"shirt": "#FDB913", "text": "#000000"}
+}
+
+
+SPECIAL_LETTERS = {
+    "ø": "o",
+    "æ": "ae",
+    "ß": "ss",
+    "ł": "l",
+    "đ": "d",
+    "ı": "i",
+    "þ": "th",
+    "ð": "d"
 }
 
 
@@ -134,6 +149,10 @@ def normalise_text(text):
         )
         if unicodedata.category(char) != "Mn"
     ).lower()
+
+    # Letters that don't break down into a plain letter plus an accent
+    for char, plain in SPECIAL_LETTERS.items():
+        text = text.replace(char, plain)
 
     for char in ".'’":
         text = text.replace(char, "")
@@ -473,7 +492,11 @@ def build_match(match):
 
     teams = []
 
+    # transfermarkt grids are built from each player's position that day,
+    # so they are right for every season. API-Football's are only right
+    # from 2022/23.
     grid_reliable = (
+        match.get("source") == "transfermarkt" or
         match["season"] >= FIRST_RELIABLE_GRID_SEASON
     )
 
@@ -613,19 +636,85 @@ def get_season_fixtures(season):
     return _season_fixture_cache[season]
 
 
-def daily_pick_score(day, match_id):
+def daily_pick_score(day, match_key):
     """
     Each match gets a score for the day, and the lowest score wins.
-    Adding more matches to the database only changes a day's pick if a
-    new match beats it, so past challenges mostly stay the same while
-    the database is still filling up.
+    The key is the match's date and teams, not a database id, so
+    rebuilding the database never changes a day's pick, and adding
+    matches only changes it if a new match beats it.
     """
 
     digest = hashlib.sha256(
-        f"lineup-legends-daily-{day.isoformat()}-{match_id}".encode()
+        f"lineup-legends-daily-{day.isoformat()}-{match_key}".encode()
     ).hexdigest()
 
     return digest
+
+
+# The first challenges were picked from API-Football before the match
+# database existed. These keep those days (and the rest of December 2026,
+# as the old picker would have chosen them) the same for everyone.
+# Date of challenge: (match date, home team, away team)
+PINNED_DAILY = {
+    "2026-12-01": ("2025-05-11", "Liverpool", "Arsenal"),
+    "2026-12-02": ("2018-12-08", "Cardiff", "Southampton"),
+    "2026-12-03": ("2022-04-17", "Newcastle", "Leicester"),
+    "2026-12-04": ("2021-03-13", "Crystal Palace", "West Brom"),
+    "2026-12-05": ("2022-12-30", "Liverpool", "Leicester"),
+    "2026-12-06": ("2019-01-02", "West Ham", "Brighton"),
+    "2026-12-07": ("2024-02-26", "West Ham", "Brentford"),
+    "2026-12-08": ("2017-04-05", "Southampton", "Crystal Palace"),
+    "2026-12-09": ("2022-02-13", "Burnley", "Liverpool"),
+    "2026-12-10": ("2025-01-20", "Chelsea", "Wolves"),
+    "2026-12-11": ("2019-12-26", "Bournemouth", "Arsenal"),
+    "2026-12-12": ("2017-02-25", "Chelsea", "Swansea"),
+    "2026-12-13": ("2017-09-16", "Watford", "Manchester City"),
+    "2026-12-14": ("2022-09-03", "Tottenham", "Fulham"),
+    "2026-12-15": ("2025-03-09", "Manchester United", "Arsenal"),
+    "2026-12-16": ("2017-01-21", "Bournemouth", "Watford"),
+    "2026-12-17": ("2017-09-16", "Crystal Palace", "Southampton"),
+    "2026-12-18": ("2021-02-08", "Leeds", "Crystal Palace"),
+    "2026-12-19": ("2018-12-22", "Manchester City", "Crystal Palace"),
+    "2026-12-20": ("2024-03-03", "Burnley", "Bournemouth"),
+    "2026-12-21": ("2017-02-11", "Sunderland", "Southampton"),
+    "2026-12-22": ("2021-01-31", "West Ham", "Liverpool"),
+    "2026-12-23": ("2022-08-30", "Southampton", "Chelsea"),
+    "2026-12-24": ("2024-11-23", "Fulham", "Wolves"),
+    "2026-12-25": ("2022-03-05", "Wolves", "Crystal Palace"),
+    "2026-12-26": ("2023-09-30", "Aston Villa", "Brighton"),
+    "2026-12-27": ("2017-12-09", "Tottenham", "Stoke City"),
+    "2026-12-28": ("2020-09-20", "Southampton", "Tottenham"),
+    "2026-12-29": ("2018-01-03", "Arsenal", "Chelsea"),
+    "2026-12-30": ("2019-02-10", "Tottenham", "Leicester"),
+    "2026-12-31": ("2025-01-04", "Bournemouth", "Everton"),
+}
+
+
+def pinned_daily_id(conn, day):
+    """The database id of a pinned day's match, or None."""
+
+    pinned = PINNED_DAILY.get(day.isoformat())
+
+    if not pinned:
+        return None
+
+    match_day, home, away = pinned
+    match_day = date.fromisoformat(match_day)
+
+    sql, params = database._playable_query("m.id, m.kickoff", None)
+
+    # Dates can differ by a day between sources (UTC vs UK time)
+    rows = conn.execute(
+        sql + " AND h.name = ? AND a.name = ?",
+        params + [home, away]
+    ).fetchall()
+
+    for row in rows:
+        kickoff = date.fromisoformat(row["kickoff"][:10])
+        if abs((kickoff - match_day).days) <= 1:
+            return row["id"]
+
+    return None
 
 
 def daily_match_from_database(day):
@@ -637,23 +726,27 @@ def daily_match_from_database(day):
 
     try:
 
-        sql, params = database._playable_query(
-            "m.id",
-            None
-        )
+        best_id = pinned_daily_id(conn, day)
 
-        ids = [
-            row[0]
-            for row in conn.execute(sql, params).fetchall()
-        ]
+        if best_id is None:
 
-        if not ids:
-            return None
+            sql, params = database._playable_query(
+                "m.id, m.kickoff, h.name, a.name",
+                None
+            )
 
-        best_id = min(
-            ids,
-            key=lambda match_id: daily_pick_score(day, match_id)
-        )
+            rows = conn.execute(sql, params).fetchall()
+
+            if not rows:
+                return None
+
+            best_id = min(
+                rows,
+                key=lambda row: daily_pick_score(
+                    day,
+                    f"{row[1][:10]}|{row[2]}|{row[3]}"
+                )
+            )[0]
 
         sql, params = database._playable_query(
             "m.*, h.name AS home_team, a.name AS away_team",
@@ -782,6 +875,11 @@ def clear_game():
     session.pop("auto_accepted", None)
 
 
+# Bump when daily matches change (e.g. a new data source with different
+# player names), so progress saved in old cookies starts afresh.
+DAILY_PROGRESS_VERSION = 2
+
+
 def save_daily_progress():
     """
     Keep the daily progress apart from the current game, so a player
@@ -801,6 +899,7 @@ def save_daily_progress():
 
     progress[daily["date"]] = {
         **daily,
+        "v": DAILY_PROGRESS_VERSION,
         "found_players": session.get(
             "found_players",
             []
@@ -880,6 +979,9 @@ def play_daily(day_text):
 
     progress = progress.get(day.isoformat())
 
+    if progress and progress.get("v") != DAILY_PROGRESS_VERSION:
+        progress = None
+
     if progress:
 
         found_players = progress["found_players"]
@@ -887,7 +989,7 @@ def play_daily(day_text):
         daily = {
             key: value
             for key, value in progress.items()
-            if key != "found_players"
+            if key not in ("found_players", "v")
         }
 
     else:
