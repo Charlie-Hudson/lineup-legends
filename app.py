@@ -227,6 +227,9 @@ def parse_grid(grid):
         return None
 
 
+POSITION_ORDER = {"G": 0, "D": 1, "M": 2, "F": 3}
+
+
 def build_rows(team):
     """
     Group a team's starters into pitch rows, goalkeeper last
@@ -247,6 +250,39 @@ def build_rows(team):
             len(players)
         )
 
+    if all(
+        player.get("position") in POSITION_ORDER
+        for player in players
+    ):
+        # The API's grid is often wrong for older seasons (a striker in
+        # midfield, a midfielder at centre-back) while the G/D/M/F letter
+        # is right. If the grid's rows disagree with the letters, rebuild
+        # the rows from the letters and the formation instead.
+        order = sorted(
+            range(len(players)),
+            key=lambda i: (
+                POSITION_ORDER[players[i]["position"]],
+                positions[i][0],
+                -positions[i][1]
+            )
+        )
+        by_letter = positions_from_formation(
+            team.get("formation"),
+            len(players),
+            first_listed_on_left=True
+        )
+        letter_rows = {
+            i: by_letter[rank][0]
+            for rank, i in enumerate(order)
+        }
+
+        if any(
+            letter_rows[i] != positions[i][0]
+            for i in range(len(players))
+        ):
+            players = [players[i] for i in order]
+            positions = by_letter
+
     rows = {}
 
     for player, (row, col) in zip(players, positions):
@@ -265,10 +301,13 @@ def build_rows(team):
     ]
 
 
-def positions_from_formation(formation, player_count):
+def positions_from_formation(formation, player_count, first_listed_on_left=False):
     """
-    Fallback when the API has no grid positions: lay players out by
-    the formation (e.g. 4-2-3-1) in the order the API lists them.
+    Lay players out by the formation (e.g. 4-2-3-1) in the order given:
+    goalkeeper, then each row of the formation from the back.
+
+    build_rows shows the highest column on the left, so with
+    first_listed_on_left the columns count down instead of up.
     """
 
     try:
@@ -286,7 +325,9 @@ def positions_from_formation(formation, player_count):
 
     for row, size in enumerate(sizes, start=1):
         for col in range(1, size + 1):
-            positions.append((row, col))
+            positions.append(
+                (row, size + 1 - col if first_listed_on_left else col)
+            )
 
     return positions
 
@@ -365,7 +406,8 @@ def match_from_api_data(fixture, lineups):
                 "players": [
                     {
                         "name": p["player"]["name"],
-                        "grid": p["player"]["grid"]
+                        "grid": p["player"]["grid"],
+                        "position": p["player"].get("pos")
                     }
                     for p in team["startXI"]
                 ],
