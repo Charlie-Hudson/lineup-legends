@@ -144,18 +144,24 @@ def _find_players(match, guess, key):
     return _find_best_matches(guess, names)
 
 
+def turn_seconds(state):
+    """Time per guess. Online games can pick their own (1 minute to 24 hours)."""
+
+    return state.get("turn_seconds") or TURN_SECONDS
+
+
 def seconds_left(state):
 
     elapsed = time.time() - state.get("turn_started", time.time())
 
-    return max(0, TURN_SECONDS - elapsed)
+    return max(0, turn_seconds(state) - elapsed)
 
 
 def _turn_expired(state):
 
     elapsed = time.time() - state.get("turn_started", time.time())
 
-    return elapsed > TURN_SECONDS + GRACE_SECONDS
+    return elapsed > turn_seconds(state) + GRACE_SECONDS
 
 
 def apply_timeout(state):

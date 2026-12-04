@@ -10,7 +10,7 @@
 {% set just_found = state.last_found if last.startswith("✅") else none %}
 {% set found = state.found_by | length %}
 {% set all_found = found >= total_starters %}
-<div class="app" id="coop-app" data-version="{{ game.version }}" data-over="{{ 1 if state.game_over else 0 }}">
+<div class="app" id="coop-app" data-version="{{ game.version }}" data-over="{{ 1 if state.game_over else 0 }}" data-left="{{ seconds_left }}">
 
     {% call topbar("/") %}
         <a class="btn btn-sm btn-ghost" href="/online" title="Online lobby">🌍<span class="label-long"> Lobby</span></a>
@@ -37,7 +37,8 @@
             {% else %}
                 <div class="turn display">🤝 {{ found }}/{{ total_starters }}</div>
             {% endif %}
-            <div class="timer" id="timer">{{ "%d:%02d" | format(seconds_left // 60, seconds_left % 60) }}</div>
+            <div class="timer" id="timer">{{ clock_text(seconds_left) }}</div>
+            {% if unlimited and not state.game_over %}<div class="timer-note">to make a guess</div>{% endif %}
         </div>
         {% endif %}
         <div class="player-card p{{ loop.index0 }} active">
@@ -165,7 +166,9 @@
         var left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
         // Looked up each time: refreshes replace the element
         var timerEl = document.getElementById("timer");
-        timerEl.textContent = Math.floor(left / 60) + ":" + pad(left % 60);
+        timerEl.textContent = left >= 3600
+            ? Math.floor(left / 3600) + ":" + pad(Math.floor(left / 60) % 60) + ":" + pad(left % 60)
+            : Math.floor(left / 60) + ":" + pad(left % 60);
         timerEl.classList.toggle("low", left <= 30);
         if (left <= 0) {
             fetch("/online/{{ code }}/timeout", { method: "POST" })
@@ -206,6 +209,8 @@
                 var fresh = doc.getElementById("coop-app");
                 if (!fresh || fresh.dataset.over === "1") { location.reload(); return; }
                 version = Number(fresh.dataset.version);
+                // Unlimited games: every guess restarts the 24 hours
+                deadline = Date.now() + Number(fresh.dataset.left) * 1000;
                 ["live-top", "live-bottom"].forEach(function (id) {
                     document.getElementById(id).replaceWith(doc.getElementById(id));
                 });
@@ -254,6 +259,10 @@
             if (data.accepted) {
                 refresh();
             } else {
+                // A miss in an unlimited game is saved only to restart its
+                // 24 hours: catch up without reloading over the message
+                if (data.version) version = data.version;
+                if (data.left !== null && data.left !== undefined) deadline = Date.now() + data.left * 1000;
                 say(data.message);
             }
         }).catch(function () { form.submit(); });
