@@ -19,15 +19,24 @@
         <div class="rules">
             <div><strong>22 starters</strong>both teams, any order</div>
             <div><strong>No timer</strong>take as long as you need</div>
-            <div><strong>2013/14 to 2025/26</strong>every season in the game</div>
+            <div><strong>{{ season_range }}</strong>every season in the game</div>
         </div>
+
+        {% set season_query = "?season=" ~ (picked_season if picked_season else "random") %}
+        <label class="season-pick">
+            <span>📅 Season</span>
+            <select class="mode-select" id="season-pick" aria-label="Season">
+                <option value="random" {% if not picked_season %}selected{% endif %}>🎲 Random season</option>
+                {% for year, label in seasons %}<option value="{{ year }}" {% if year == picked_season %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </label>
 
         <p class="lead small">Pick a match</p>
         <div class="mode-pick two">
-            <a class="btn btn-primary" href="/play/random" data-intro-tile>
+            <a class="btn btn-primary" href="/play/random{{ season_query }}" data-season-link data-intro-tile>
                 <span>🎲</span><span class="display">Random</span><small>Any fixture</small>
             </a>
-            <a class="btn" href="/play/bigsix" data-intro-tile>
+            <a class="btn" href="/play/bigsix{{ season_query }}" data-season-link data-intro-tile>
                 <span>🔥</span><span class="display">Big Six</span><small>Top clubs only</small>
             </a>
         </div>
@@ -35,6 +44,21 @@
     </div>
 
     {% include "_footer.html" %}
+
+    <script>
+    // Point both match buttons at the chosen season
+    (function () {
+        var pick = document.getElementById("season-pick");
+        if (!pick) return;
+        function update() {
+            document.querySelectorAll("[data-season-link]").forEach(function (link) {
+                link.href = link.pathname + "?season=" + encodeURIComponent(pick.value);
+            });
+        }
+        pick.addEventListener("change", update);
+        update();
+    })();
+    </script>
 
 </div>
 {% endblock %}

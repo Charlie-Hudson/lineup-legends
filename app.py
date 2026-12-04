@@ -579,7 +579,7 @@ def rows_from_letters_only(players, order):
 
 
 
-def match_from_database(mode):
+def match_from_database(mode, season=None):
 
     if not os.path.exists(database.DB_PATH):
         return None
@@ -589,15 +589,72 @@ def match_from_database(mode):
     try:
         return database.random_match(
             conn,
-            BIG_SIX if mode == "bigsix" else None
+            BIG_SIX if mode == "bigsix" else None,
+            season
         )
     finally:
         conn.close()
 
 
-def create_match(mode):
+_seasons_cache = None
 
-    match = match_from_database(mode)
+
+def available_seasons():
+    """
+    Seasons in the match database, oldest first (start years). Read once
+    per server start: the database only changes with a deploy.
+    """
+
+    global _seasons_cache
+
+    if _seasons_cache is None:
+
+        if not os.path.exists(database.DB_PATH):
+            return []
+
+        conn = database.connect()
+
+        try:
+            _seasons_cache = database.playable_seasons(conn)
+        finally:
+            conn.close()
+
+    return _seasons_cache
+
+
+def season_label(start):
+    """2019 -> "2019/20"."""
+
+    return f"{start}/{str(start + 1)[-2:]}"
+
+
+def chosen_season():
+    """
+    The season picked on the single player page, or None for Random.
+    A ?season= in the link wins and is remembered for "New match".
+    """
+
+    text = request.args.get("season")
+
+    if text is not None:
+        season = int(text) if text.isdigit() else None
+        if season not in available_seasons():
+            season = None
+        session["season"] = season
+        return season
+
+    season = session.get("season")
+
+    return season if season in available_seasons() else None
+
+
+def create_match(mode, season=None):
+
+    match = match_from_database(mode, season)
+
+    # A season with no match for this mode: fall back to any season
+    if match is None and season is not None:
+        match = match_from_database(mode)
 
     if match is None:
         return False
@@ -1321,7 +1378,18 @@ def title_screen():
 @app.route("/solo")
 def single_player():
 
-    return render_template("solo.html")
+    seasons = available_seasons()
+    picked = session.get("season")
+
+    return render_template(
+        "solo.html",
+        seasons=[(year, season_label(year)) for year in reversed(seasons)],
+        picked_season=picked if picked in seasons else None,
+        season_range=(
+            f"{season_label(seasons[0])} to {season_label(seasons[-1])}"
+            if seasons else ""
+        )
+    )
 
 
 @app.route("/multiplayer")
@@ -1454,7 +1522,7 @@ def play_random():
     clear_game()
 
     # A fresh match: the match reveal intro plays once on the next page
-    session["intro"] = create_match("random")
+    session["intro"] = create_match("random", chosen_season())
 
     return redirect("/game")
 
@@ -1466,7 +1534,7 @@ def play_bigsix():
     clear_game()
 
     # A fresh match: the match reveal intro plays once on the next page
-    session["intro"] = create_match("bigsix")
+    session["intro"] = create_match("bigsix", chosen_season())
 
     return redirect("/game")
 
@@ -1568,6 +1636,7 @@ def game():
             else daily_found_count(session["match"], found_players)
         ),
         mode=session.get("mode"),
+
         intro=intro,
         hints_allowed=hints_allowed(),
         show_hint_tip=hint_tip_due(hints_used),
@@ -1933,7 +2002,7 @@ def new_game():
     clear_game()
 
     # A fresh match: the match reveal intro plays once on the next page
-    session["intro"] = create_match(mode)
+    session["intro"] = create_match(mode, chosen_season())
 
     return redirect("/game")
 
