@@ -237,7 +237,7 @@ def random_match(conn, team_names=None):
 def load_match(conn, match):
 
     rows = conn.execute(
-        "SELECT l.team_id, l.is_starter, l.grid, p.name "
+        "SELECT l.team_id, l.is_starter, l.grid, l.position, p.name "
         "FROM lineups l JOIN players p ON p.id = l.player_id "
         "WHERE l.match_id = ? "
         "ORDER BY l.is_starter DESC, l.sort_order",
@@ -259,7 +259,7 @@ def load_match(conn, match):
             "name": name,
             "formation": formation,
             "players": [
-                {"name": r["name"], "grid": r["grid"]}
+                {"name": r["name"], "grid": r["grid"], "pos": r["position"]}
                 for r in team_rows if r["is_starter"]
             ],
             "substitutes": [

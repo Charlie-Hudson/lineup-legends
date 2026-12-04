@@ -218,6 +218,17 @@ def find_best_matches(guess, names):
     ]
 
 
+# API-Football's grid ("row:col") only follows real positions from the
+# 2022/23 season on. Before that the source lists players in a jumbled
+# order and the grid is just numbered off that order, so e.g. a left
+# back can land at centre back and a striker in midfield. For those
+# seasons the rows are built from each player's position letter instead.
+FIRST_RELIABLE_GRID_SEASON = 2022
+
+# Position letters in pitch order, goalkeeper first
+POSITION_ORDER = {"G": 0, "D": 1, "M": 2, "F": 3}
+
+
 def parse_grid(grid):
 
     try:
@@ -230,8 +241,8 @@ def parse_grid(grid):
 def build_rows(team):
     """
     Group a team's starters into pitch rows, goalkeeper last
-    (bottom of the pitch). Within a row players are ordered so the
-    team's left side is on the left of the screen.
+    (bottom of the pitch). Within a row players run from the team's
+    left to its right (grid column 1 is the left side).
     """
 
     players = team["players"]
@@ -241,11 +252,13 @@ def build_rows(team):
         for player in players
     ]
 
-    if any(position is None for position in positions):
-        positions = positions_from_formation(
-            team.get("formation"),
-            len(players)
-        )
+    grid_usable = (
+        team.get("grid_reliable", True) and
+        all(position is not None for position in positions)
+    )
+
+    if not grid_usable:
+        positions = positions_from_letters(team)
 
     rows = {}
 
@@ -257,38 +270,71 @@ def build_rows(team):
             player
             for col, player in sorted(
                 rows[row],
-                key=lambda item: item[0],
-                reverse=True
+                key=lambda item: item[0]
             )
         ]
         for row in sorted(rows, reverse=True)
     ]
 
 
-def positions_from_formation(formation, player_count):
-    """
-    Fallback when the API has no grid positions: lay players out by
-    the formation (e.g. 4-2-3-1) in the order the API lists them.
-    """
+def formation_sizes(formation):
 
     try:
-        sizes = [1] + [
+        return [1] + [
             int(size)
             for size in str(formation).split("-")
         ]
     except ValueError:
-        sizes = []
+        return []
 
-    if sum(sizes) != player_count:
-        sizes = [player_count]
 
-    positions = []
+def positions_from_letters(team):
+    """
+    Lay players out without trusting the grid: sort them goalkeeper,
+    defenders, midfielders, forwards by their position letter, then
+    fill the formation's rows in that order (e.g. 4-2-3-1 gives rows
+    of 1, 4, 2, 3, 1). Players with no letter keep their listed order.
+    """
+
+    players = team["players"]
+
+    def sort_key(index):
+        letter = (players[index].get("pos") or "").upper()
+        grid = parse_grid(players[index].get("grid")) or (99, 0)
+        return (
+            POSITION_ORDER.get(letter, 2),
+            grid[0],
+            index
+        )
+
+    order = sorted(range(len(players)), key=sort_key)
+
+    sizes = formation_sizes(team.get("formation"))
+
+    if sum(sizes) != len(players):
+        sizes = rows_from_letters_only(players, order)
+
+    positions = [None] * len(players)
+    slot = iter(order)
 
     for row, size in enumerate(sizes, start=1):
         for col in range(1, size + 1):
-            positions.append((row, col))
+            positions[next(slot)] = (row, col)
 
     return positions
+
+
+def rows_from_letters_only(players, order):
+    """Row sizes when the formation is missing or doesn't add up."""
+
+    counts = {}
+
+    for index in order:
+        letter = (players[index].get("pos") or "M").upper()
+        band = POSITION_ORDER.get(letter, 2)
+        counts[band] = counts.get(band, 0) + 1
+
+    return [counts[band] for band in sorted(counts)]
 
 
 def match_from_api(mode, max_attempts=10):
@@ -365,7 +411,8 @@ def match_from_api_data(fixture, lineups):
                 "players": [
                     {
                         "name": p["player"]["name"],
-                        "grid": p["player"]["grid"]
+                        "grid": p["player"]["grid"],
+                        "pos": p["player"].get("pos")
                     }
                     for p in team["startXI"]
                 ],
@@ -418,6 +465,10 @@ def build_match(match):
 
     teams = []
 
+    grid_reliable = (
+        match["season"] >= FIRST_RELIABLE_GRID_SEASON
+    )
+
     for team in match["teams"]:
 
         colours = TEAM_COLOURS.get(
@@ -434,7 +485,8 @@ def build_match(match):
             "shirt_colour": colours["shirt"],
             "text_colour": colours["text"],
             "players": team["players"],
-            "substitutes": team["substitutes"]
+            "substitutes": team["substitutes"],
+            "grid_reliable": grid_reliable
         })
 
     match_date = datetime.fromisoformat(
