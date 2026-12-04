@@ -35,8 +35,8 @@
             {% for c in challenges_in %}
             <div class="day highlight">
                 <span class="day-info">
-                    <span class="day-title">⚔️ {{ c.from_name }} challenges you</span>
-                    <span class="day-detail">{{ modes.get(c.mode, c.mode) }}</span>
+                    <span class="day-title">{% if c.kind == "coop" %}🤝 {{ c.from_name }} wants to team up{% else %}⚔️ {{ c.from_name }} challenges you{% endif %}</span>
+                    <span class="day-detail">{{ kinds.get(c.kind, "") }} · {{ modes.get(c.mode, c.mode) }}</span>
                 </span>
                 <span class="row-actions">
                     <form method="POST" action="/online/join/{{ c.game_code }}"><button class="btn btn-sm btn-primary" type="submit">Play</button></form>
@@ -71,10 +71,14 @@
                     <a class="btn btn-sm" href="/online/{{ sent.game_code }}">View</a>
                     {% else %}
                     <form method="POST" action="/friends/{{ row.other_id }}/challenge" class="challenge-form">
+                        <select name="kind" class="mode-select" aria-label="Game type">
+                            <option value="h2h" selected>⚔️ H2H</option>
+                            <option value="coop">🤝 Co-op</option>
+                        </select>
                         <select name="mode" class="mode-select" aria-label="Match type">
                             {% for key, label in modes.items() %}<option value="{{ key }}" {% if key == "random" %}selected{% endif %}>{{ label.split(" ")[0] }}</option>{% endfor %}
                         </select>
-                        <button class="btn btn-sm btn-primary" type="submit">⚔️ Challenge</button>
+                        <button class="btn btn-sm btn-primary" type="submit" title="Send challenge">Send</button>
                     </form>
                     {% endif %}
                     <details class="more">

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_topbar.html" import topbar %}
 
-{% block title %}Head to Head Online · Lineup Legends{% endblock %}
+{% block title %}Online Multiplayer · Lineup Legends{% endblock %}
 {% block robots %}noindex, follow{% endblock %}
 
 {% block body %}
@@ -15,19 +15,29 @@
 
     <div class="card panel" style="margin: auto;">
 
-        <h1 class="display">⚔️ Head to Head Online</h1>
-        <p class="lead">Start a game and send a friend the code, or join theirs.</p>
-
-        <div class="rules">
-            <div><strong>60 seconds</strong>per guess</div>
-            <div><strong>3 lives</strong>wrong names and running out of time cost one</div>
-            <div><strong>Last one standing</strong>wins the match</div>
-        </div>
+        <h1 class="display">🌍 Online multiplayer</h1>
 
         {% if error %}<div class="error">{{ error }}</div>{% endif %}
 
-        <form method="POST" action="/online/create">
-            <p class="lead small">Pick a match to play</p>
+        <form method="POST" action="/online/create" class="lobby-create">
+            <div class="kind-pick" role="radiogroup" aria-label="Game type">
+                <input type="radio" name="kind" value="h2h" id="kind-h2h" checked>
+                <label for="kind-h2h">⚔️ Head to head</label>
+                <input type="radio" name="kind" value="coop" id="kind-coop">
+                <label for="kind-coop">🤝 Co-op</label>
+            </div>
+
+            <div class="rules rules-h2h">
+                <div><strong>Take turns</strong>60 seconds a guess</div>
+                <div><strong>3 lives</strong>wrong names and running out of time cost one</div>
+                <div><strong>Last one standing</strong>wins the match</div>
+            </div>
+            <div class="rules rules-coop">
+                <div><strong>Team up</strong>find all 22 starters together</div>
+                <div><strong>Both guess at once</strong>each from your own phone</div>
+                <div><strong>10 minutes</strong>on one shared clock</div>
+            </div>
+
             <div class="mode-pick two">
                 <button class="btn btn-primary" type="submit" name="mode" value="random">
                     <span>🎲</span><span class="display">Random</span><small>Any fixture</small>
@@ -51,8 +61,8 @@
             {% set names = game.state.players | map(attribute="name") | list %}
             <a class="day" href="/online/{{ game.code }}">
                 <span class="day-info">
-                    <span class="day-title">{% if names | length > 1 %}{{ names | join(" vs ") }}{% else %}Waiting for a friend{% endif %}</span>
-                    <span class="day-detail">Code {{ game.code }}</span>
+                    <span class="day-title">{% if names | length > 1 %}{{ names | join(" & " if game.state.kind == "coop" else " vs ") }}{% else %}Waiting for a friend{% endif %}</span>
+                    <span class="day-detail">{% if game.state.kind == "coop" %}🤝 Co-op{% else %}⚔️ Head to head{% endif %} · Code {{ game.code }}</span>
                 </span>
                 <span class="chip">{% if game.status == "waiting" %}Waiting{% else %}In play{% endif %}</span>
             </a>
