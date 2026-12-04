@@ -132,8 +132,7 @@ def apply_guess(state, player_index, guess, auto=False):
     match = state["match"]
     player = state["players"][player_index]
 
-    # While typing (auto) only exact names count; slips count on Submit
-    matches = rules._find_players(match, guess, "players", typos=not auto)
+    matches = rules._find_players(match, guess, "players", typing=auto)
     unfound = [name for name in matches if name not in state["found_by"]]
 
     if not auto:
