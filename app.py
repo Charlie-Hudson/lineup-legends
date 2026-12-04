@@ -1120,5 +1120,17 @@ def main_menu():
     return redirect("/")
 
 
+from head_to_head import init_head_to_head
+
+init_head_to_head(
+    app,
+    create_match,
+    find_best_matches,
+    get_display_name,
+    build_rows,
+    lambda: get_daily_match(today_for_daily())
+)
+
+
 if __name__ == "__main__":
     app.run(debug=True)

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Lineup Legends · Head to Head</title>
+
+<style>
+
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #0f172a;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    width: 100%;
+    max-width: 1000px;
+    text-align: center;
+}
+
+.card {
+    background: #1e293b;
+    padding: 50px 70px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+h1 {
+    font-size: 72px;
+    margin-bottom: 20px;
+}
+
+.subtitle {
+    font-size: 28px;
+    color: #cbd5e1;
+    margin-bottom: 50px;
+}
+
+.mode-button {
+    display: block;
+    width: 100%;
+    padding: 28px;
+    margin-bottom: 20px;
+    border: none;
+    border-radius: 12px;
+    font-size: 34px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.mode-button:hover {
+    transform: scale(1.02);
+}
+
+.random {
+    background: #2563eb;
+    color: white;
+}
+
+.bigsix {
+    background: #dc2626;
+    color: white;
+}
+
+.mode-description {
+    font-size: 22px;
+    margin-top: 8px;
+    margin-bottom: 30px;
+    color: #cbd5e1;
+}
+
+.season-info {
+    margin-top: 40px;
+    font-size: 22px;
+    color: #94a3b8;
+}
+
+
+.h2h-box {
+    margin-top: 40px;
+    padding: 30px;
+    border-radius: 12px;
+    background: #0f172a;
+}
+
+.h2h-box h2 {
+    font-size: 36px;
+    margin: 0 0 10px 0;
+}
+
+.h2h-names {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin: 20px 0;
+    flex-wrap: wrap;
+}
+
+.h2h-names input {
+    padding: 14px;
+    border-radius: 8px;
+    border: none;
+    font-size: 22px;
+    width: 260px;
+}
+
+.h2h-buttons {
+    display: flex;
+    gap: 16px;
+}
+
+.h2h-buttons .mode-button {
+    font-size: 26px;
+    padding: 20px;
+    margin-bottom: 0;
+}
+
+
+.daily {
+    background: #f59e0b;
+    color: #111827;
+}
+
+.error {
+    color: #f87171;
+    font-size: 22px;
+    margin-bottom: 20px;
+}
+
+.back-link {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 22px;
+    color: #94a3b8;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="card">
+
+<form action="/h2h/start" method="POST">
+
+<h1>⚔️ Head to Head</h1>
+
+<div class="mode-description" style="margin-bottom: 0;">
+    Two players, one screen. Take turns naming a starter, with
+    60 seconds per guess. Wrong names and running out of time cost
+    a life. Lose all 3 and you're out.
+</div>
+
+<div class="h2h-names">
+    <input name="player1" autofocus value="{{ names[0] }}" placeholder="Player 1" maxlength="20" autocomplete="off">
+    <input name="player2" value="{{ names[1] }}" placeholder="Player 2" maxlength="20" autocomplete="off">
+</div>
+
+{% if error %}
+<div class="error">{{ error }}</div>
+{% endif %}
+
+<div class="h2h-buttons">
+
+<button class="mode-button daily" type="submit" name="mode" value="daily">
+    📅 Daily
+</button>
+
+<button class="mode-button random" type="submit" name="mode" value="random">
+    🎲 Random
+</button>
+
+<button class="mode-button bigsix" type="submit" name="mode" value="bigsix">
+    🔥 Big Six
+</button>
+
+</div>
+
+</form>
+
+
+<div class="mode-description" style="margin-top: 30px;">
+    Pick a mode to start
+</div>
+
+<a class="back-link" href="/">← Back to title page</a>
+
+</div>
+
+</div>
+
+</body>
+</html>
