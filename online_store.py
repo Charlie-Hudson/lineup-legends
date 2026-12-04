@@ -159,6 +159,7 @@ def delete_user(user_id):
             or_(friendships.c.user_low == user_id, friendships.c.user_high == user_id)
         ))
         conn.execute(delete(user_emails).where(user_emails.c.user_id == user_id))
+        conn.execute(delete(daily_results).where(daily_results.c.user_id == user_id))
         conn.execute(delete(users).where(users.c.id == user_id))
 
 
@@ -575,3 +576,103 @@ def set_password(user_id, password_hash):
 
     with engine().begin() as conn:
         conn.execute(update(users).where(users.c.id == user_id).values(password_hash=password_hash))
+
+
+# ---------- daily challenge results (streaks, stats, leaderboards) ----------
+#
+# One row per player per daily challenge: their first finish only, so
+# replays never change a score. on_the_day is 1 when they finished the
+# challenge on its own day (UK time). Only those count for streaks and
+# leaderboards, so nobody can climb a board by replaying an old day.
+
+daily_results = Table(
+    "daily_results",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("day", String(10), nullable=False),  # 2026-12-04
+    Column("number", Integer, nullable=False),
+    Column("found", Integer, nullable=False),
+    Column("guesses", Integer, nullable=False),
+    Column("misses", Integer, nullable=False),
+    Column("gave_up", Integer, nullable=False, default=0),
+    Column("on_the_day", Integer, nullable=False, default=0),
+    Column("finished_at", Float, nullable=False),
+    UniqueConstraint("user_id", "day", name="one_result_per_day"),
+)
+
+
+def save_daily_result(user_id, day, number, found, guesses, misses, gave_up, on_the_day):
+    """Store a finished daily challenge. The first finish counts, so a
+    result that is already there is left as it is. Returns True if saved."""
+
+    with engine().connect() as conn:
+        exists = conn.execute(select(daily_results.c.id).where(
+            daily_results.c.user_id == user_id, daily_results.c.day == day
+        )).first()
+
+    if exists:
+        return False
+
+    try:
+        with engine().begin() as conn:
+            conn.execute(insert(daily_results).values(
+                user_id=user_id, day=day, number=number, found=found,
+                guesses=guesses, misses=misses, gave_up=int(bool(gave_up)),
+                on_the_day=int(bool(on_the_day)), finished_at=time.time(),
+            ))
+    except Exception:
+        # Saved a moment ago from another tab or phone
+        return False
+
+    return True
+
+
+def daily_results_for(user_id):
+    """All of a player's daily results, newest day first."""
+
+    with engine().connect() as conn:
+        rows = conn.execute(
+            select(daily_results).where(daily_results.c.user_id == user_id)
+            .order_by(daily_results.c.day.desc())
+        ).mappings().all()
+
+    return [dict(row) for row in rows]
+
+
+def friend_ids(user_id):
+    """Ids of a player's accepted friends."""
+
+    with engine().connect() as conn:
+        rows = conn.execute(select(friendships.c.user_low, friendships.c.user_high).where(
+            friendships.c.status == "accepted",
+            or_(friendships.c.user_low == user_id, friendships.c.user_high == user_id),
+        )).all()
+
+    return [high if low == user_id else low for low, high in rows]
+
+
+def daily_leaderboard(day, only_user_ids=None):
+    """Everyone who finished this day's challenge on the day, best first:
+    most starters found, then fewest guesses, then whoever finished first.
+    Only usernames are returned, never emails."""
+
+    query = (
+        select(
+            daily_results.c.user_id, users.c.username, daily_results.c.found,
+            daily_results.c.guesses, daily_results.c.gave_up,
+        )
+        .join(users, users.c.id == daily_results.c.user_id)
+        .where(daily_results.c.day == day, daily_results.c.on_the_day == 1)
+        .order_by(
+            daily_results.c.found.desc(),
+            daily_results.c.guesses.asc(),
+            daily_results.c.finished_at.asc(),
+        )
+    )
+
+    if only_user_ids is not None:
+        query = query.where(daily_results.c.user_id.in_(list(only_user_ids)))
+
+    with engine().connect() as conn:
+        return [dict(row) for row in conn.execute(query).mappings().all()]
