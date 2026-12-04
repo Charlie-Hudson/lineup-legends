@@ -58,6 +58,18 @@ h1 {
     transform: scale(1.02);
 }
 
+.daily {
+    background: #f59e0b;
+    color: #111827;
+}
+
+.history-link {
+    display: inline-block;
+    margin-top: 8px;
+    color: #fbbf24;
+    font-size: 20px;
+}
+
 .random {
     background: #2563eb;
     color: white;
@@ -101,6 +113,27 @@ h1 {
 
 <div class="subtitle">
     Name every starter from a real Premier League match.
+</div>
+
+<form action="/daily">
+
+<button
+    class="mode-button daily"
+    type="submit">
+
+    📅 Daily Challenge
+
+</button>
+
+</form>
+
+<div class="mode-description">
+    Same match for everyone, new one every day.
+    Share your score with friends.
+    <br>
+    <a class="history-link" href="/daily/history">
+        View past challenges
+    </a>
 </div>
 
 <form action="/play/random">

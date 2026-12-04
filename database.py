@@ -1,0 +1,280 @@
+"""
+SQLite match database for Lineup Legends.
+
+The database file lives at data/lineup_legends.db and is committed to the
+repo, so Render gets it on every deploy and the game needs no API calls.
+
+Tables
+------
+teams         one row per club (canonical name, e.g. "Manchester United")
+players       one row per player
+matches       one row per Premier League match, with score, venue, date,
+              formations and the state of its lineup download
+lineups       one row per player per match: starter or substitute,
+              grid position ("row:col"), position letter, shirt number
+external_ids  maps our ids to ids in outside sources (API-Football today,
+              another site for 2000-2015 later), so the same club or player
+              from two sources can share one row
+
+Seasons are stored as the starting year (2016 = 2016/17), the same as
+API-Football uses.
+"""
+
+import os
+import random
+import sqlite3
+
+DB_PATH = os.getenv(
+    "LINEUP_DB_PATH",
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "data",
+        "lineup_legends.db"
+    )
+)
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS teams (
+    id          INTEGER PRIMARY KEY,
+    name        TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS players (
+    id          INTEGER PRIMARY KEY,
+    name        TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS matches (
+    id              INTEGER PRIMARY KEY,
+    competition     TEXT NOT NULL DEFAULT 'Premier League',
+    season          INTEGER NOT NULL,
+    round           TEXT,
+    kickoff         TEXT NOT NULL,          -- ISO 8601, UTC
+    venue           TEXT,
+    home_team_id    INTEGER NOT NULL REFERENCES teams(id),
+    away_team_id    INTEGER NOT NULL REFERENCES teams(id),
+    home_goals      INTEGER,
+    away_goals      INTEGER,
+    home_formation  TEXT,
+    away_formation  TEXT,
+    status          TEXT,                   -- FT, AET, PST, ...
+    source          TEXT NOT NULL,          -- where the row came from
+    -- pending: lineups not fetched yet
+    -- complete: both lineups stored
+    -- missing: source has no lineups for this match
+    lineup_status   TEXT NOT NULL DEFAULT 'pending'
+);
+
+CREATE INDEX IF NOT EXISTS idx_matches_season ON matches(season);
+CREATE INDEX IF NOT EXISTS idx_matches_lineup_status ON matches(lineup_status);
+
+CREATE TABLE IF NOT EXISTS lineups (
+    match_id        INTEGER NOT NULL REFERENCES matches(id),
+    team_id         INTEGER NOT NULL REFERENCES teams(id),
+    player_id       INTEGER NOT NULL REFERENCES players(id),
+    is_starter      INTEGER NOT NULL,       -- 1 starter, 0 substitute
+    sort_order      INTEGER NOT NULL,       -- order the source listed them
+    grid            TEXT,                   -- "row:col", NULL if unknown
+    position        TEXT,                   -- G / D / M / F
+    shirt_number    INTEGER,
+    PRIMARY KEY (match_id, team_id, player_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_lineups_player ON lineups(player_id);
+
+CREATE TABLE IF NOT EXISTS external_ids (
+    entity_type     TEXT NOT NULL,          -- team / player / match
+    source          TEXT NOT NULL,          -- e.g. api-football
+    external_id     TEXT NOT NULL,
+    entity_id       INTEGER NOT NULL,
+    PRIMARY KEY (entity_type, source, external_id)
+);
+
+-- Seasons whose fixture list has been downloaded, per source.
+CREATE TABLE IF NOT EXISTS seasons_loaded (
+    source          TEXT NOT NULL,
+    season          INTEGER NOT NULL,
+    loaded_at       TEXT NOT NULL,
+    PRIMARY KEY (source, season)
+);
+"""
+
+
+def connect(path=DB_PATH):
+
+    os.makedirs(
+        os.path.dirname(path),
+        exist_ok=True
+    )
+
+    conn = sqlite3.connect(path)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+
+    return conn
+
+
+def init_db(conn):
+
+    conn.executescript(SCHEMA)
+    conn.commit()
+
+
+# ---------------------------------------------------------------------------
+# Lookups used by importers
+# ---------------------------------------------------------------------------
+
+def get_or_create(conn, entity_type, source, external_id, name):
+    """Return our id for a team or player, creating it if new."""
+
+    row = conn.execute(
+        "SELECT entity_id FROM external_ids "
+        "WHERE entity_type = ? AND source = ? AND external_id = ?",
+        (entity_type, source, str(external_id))
+    ).fetchone()
+
+    if row:
+        return row["entity_id"]
+
+    table = "teams" if entity_type == "team" else "players"
+
+    entity_id = None
+
+    if entity_type == "team":
+        # Clubs are unique by name, so a second source reuses the row.
+        existing = conn.execute(
+            "SELECT id FROM teams WHERE name = ?",
+            (name,)
+        ).fetchone()
+
+        if existing:
+            entity_id = existing["id"]
+
+    if entity_id is None:
+        entity_id = conn.execute(
+            f"INSERT INTO {table} (name) VALUES (?)",
+            (name,)
+        ).lastrowid
+
+    conn.execute(
+        "INSERT INTO external_ids "
+        "(entity_type, source, external_id, entity_id) VALUES (?, ?, ?, ?)",
+        (entity_type, source, str(external_id), entity_id)
+    )
+
+    return entity_id
+
+
+def match_id_for(conn, source, external_id):
+
+    row = conn.execute(
+        "SELECT entity_id FROM external_ids "
+        "WHERE entity_type = 'match' AND source = ? AND external_id = ?",
+        (source, str(external_id))
+    ).fetchone()
+
+    return row["entity_id"] if row else None
+
+
+# ---------------------------------------------------------------------------
+# Reads used by the game
+# ---------------------------------------------------------------------------
+
+def count_playable(conn, team_names=None):
+
+    sql, params = _playable_query("COUNT(*)", team_names)
+
+    return conn.execute(sql, params).fetchone()[0]
+
+
+def _playable_query(select, team_names):
+
+    sql = (
+        f"SELECT {select} FROM matches m "
+        "JOIN teams h ON h.id = m.home_team_id "
+        "JOIN teams a ON a.id = m.away_team_id "
+        "WHERE m.lineup_status = 'complete'"
+    )
+
+    params = []
+
+    if team_names:
+        marks = ",".join("?" * len(team_names))
+        sql += f" AND h.name IN ({marks}) AND a.name IN ({marks})"
+        params = list(team_names) + list(team_names)
+
+    return sql, params
+
+
+def random_match(conn, team_names=None):
+    """
+    Pick a random match with full lineups.
+
+    team_names limits it to matches where both sides are in the list
+    (Big Six mode). Returns None if nothing qualifies.
+    """
+
+    total = count_playable(conn, team_names)
+
+    if total == 0:
+        return None
+
+    sql, params = _playable_query(
+        "m.*, h.name AS home_team, a.name AS away_team",
+        team_names
+    )
+
+    sql += " ORDER BY m.id LIMIT 1 OFFSET ?"
+
+    match = conn.execute(
+        sql,
+        params + [random.randrange(total)]
+    ).fetchone()
+
+    return load_match(conn, match)
+
+
+def load_match(conn, match):
+
+    rows = conn.execute(
+        "SELECT l.team_id, l.is_starter, l.grid, p.name "
+        "FROM lineups l JOIN players p ON p.id = l.player_id "
+        "WHERE l.match_id = ? "
+        "ORDER BY l.is_starter DESC, l.sort_order",
+        (match["id"],)
+    ).fetchall()
+
+    sides = [
+        (match["home_team_id"], match["home_team"], match["home_formation"]),
+        (match["away_team_id"], match["away_team"], match["away_formation"])
+    ]
+
+    teams = []
+
+    for team_id, name, formation in sides:
+
+        team_rows = [r for r in rows if r["team_id"] == team_id]
+
+        teams.append({
+            "name": name,
+            "formation": formation,
+            "players": [
+                {"name": r["name"], "grid": r["grid"]}
+                for r in team_rows if r["is_starter"]
+            ],
+            "substitutes": [
+                r["name"] for r in team_rows if not r["is_starter"]
+            ]
+        })
+
+    return {
+        "id": match["id"],
+        "season": match["season"],
+        "kickoff": match["kickoff"],
+        "venue": match["venue"],
+        "home_team": match["home_team"],
+        "away_team": match["away_team"],
+        "home_goals": match["home_goals"],
+        "away_goals": match["away_goals"],
+        "teams": teams
+    }

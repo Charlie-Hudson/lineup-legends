@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Daily Challenge History - Lineup Legends</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+
+body {
+    margin: 0;
+    padding: 30px 16px;
+    background: #0f172a;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 800px;
+    margin: auto;
+}
+
+.card {
+    background: #1e293b;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+h1 {
+    text-align: center;
+    font-size: 40px;
+    margin-top: 0;
+}
+
+.top-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
+}
+
+.btn {
+    display: inline-block;
+    text-decoration: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.menu-btn {
+    background: #475569;
+    color: white;
+}
+
+.daily-btn {
+    background: #f59e0b;
+    color: #111827;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 25px;
+    text-align: center;
+}
+
+.stat {
+    background: #0f172a;
+    border-radius: 10px;
+    padding: 14px 6px;
+}
+
+.stat-value {
+    font-size: 30px;
+    font-weight: bold;
+    color: #fbbf24;
+}
+
+.stat-label {
+    font-size: 14px;
+    color: #94a3b8;
+    margin-top: 4px;
+}
+
+.day {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #0f172a;
+    margin-bottom: 10px;
+}
+
+.day-info {
+    min-width: 0;
+}
+
+.day-title {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.today-tag {
+    background: #f59e0b;
+    color: #111827;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: middle;
+}
+
+.day-detail {
+    font-size: 15px;
+    color: #94a3b8;
+    margin-top: 4px;
+}
+
+.day-score {
+    font-size: 22px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.day a.play {
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.note {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 14px;
+    margin-top: 20px;
+}
+
+@media (max-width: 560px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="card">
+
+<h1>📅 Daily Challenge History</h1>
+
+<div class="top-buttons">
+
+    <a class="btn menu-btn" href="/">
+        🏠 Main Menu
+    </a>
+
+    <a class="btn daily-btn" href="/daily">
+        Today's Challenge
+    </a>
+
+</div>
+
+<div class="stats">
+
+    <div class="stat">
+        <div class="stat-value" id="stat-played">0</div>
+        <div class="stat-label">Played</div>
+    </div>
+
+    <div class="stat">
+        <div class="stat-value" id="stat-perfect">0</div>
+        <div class="stat-label">Full lineups</div>
+    </div>
+
+    <div class="stat">
+        <div class="stat-value" id="stat-average">-</div>
+        <div class="stat-label">Average found</div>
+    </div>
+
+    <div class="stat">
+        <div class="stat-value" id="stat-streak">0</div>
+        <div class="stat-label">Day streak</div>
+    </div>
+
+</div>
+
+{% for day in days %}
+
+<div class="day" data-date="{{ day.date }}">
+
+    <div class="day-info">
+
+        <div class="day-title">
+            #{{ day.number }} · {{ day.label }}
+            {% if day.is_today %}
+                <span class="today-tag">TODAY</span>
+            {% endif %}
+        </div>
+
+        <div class="day-detail">Not played yet</div>
+
+    </div>
+
+    <a class="play" href="/daily/{{ day.date }}">Play</a>
+
+</div>
+
+{% endfor %}
+
+<div class="note">
+    Your results are saved in this browser.
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+(function () {
+
+    var saved = {};
+
+    try {
+        saved = JSON.parse(
+            localStorage.getItem("lineupLegendsDaily") || "{}"
+        );
+    } catch (error) {
+        saved = {};
+    }
+
+    var played = 0;
+    var perfect = 0;
+    var totalFound = 0;
+
+    document.querySelectorAll(".day").forEach(function (row) {
+
+        var result = saved[row.dataset.date];
+
+        if (!result) {
+            return;
+        }
+
+        played += 1;
+        totalFound += result.found;
+
+        if (result.found === 22) {
+            perfect += 1;
+        }
+
+        row.querySelector(".day-detail").textContent =
+            result.home + " " + result.score + " " + result.away +
+            " · " + result.guesses + " guesses" +
+            (result.gaveUp ? " · gave up" : "");
+
+        var link = row.querySelector("a.play");
+        link.textContent = "View";
+
+        var score = document.createElement("div");
+        score.className = "day-score";
+        score.textContent = result.found + "/22";
+
+        row.insertBefore(score, link);
+    });
+
+    // Streak: days in a row played, counting back from today
+    // (or from yesterday if today isn't played yet)
+    var rows = document.querySelectorAll(".day");
+    var streak = 0;
+
+    for (var i = 0; i < rows.length; i++) {
+
+        if (saved[rows[i].dataset.date]) {
+            streak += 1;
+        } else if (i > 0) {
+            break;
+        }
+    }
+
+    document.getElementById("stat-played").textContent = played;
+    document.getElementById("stat-perfect").textContent = perfect;
+    document.getElementById("stat-streak").textContent = streak;
+
+    if (played) {
+        document.getElementById("stat-average").textContent =
+            (totalFound / played).toFixed(1);
+    }
+
+})();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Daily Challenge - Lineup Legends</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    box-sizing: border-box;
+    background: #0f172a;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+.card {
+    background: #1e293b;
+    padding: 40px;
+    border-radius: 16px;
+    max-width: 520px;
+}
+
+a {
+    display: inline-block;
+    margin: 8px;
+    padding: 12px 22px;
+    border-radius: 8px;
+    background: #475569;
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="card">
+
+    <h1>📅 Daily Challenge #{{ number }}</h1>
+
+    <p>
+        We couldn't load this challenge's match right now.
+        Please try again in a few minutes.
+    </p>
+
+    <a href="/daily/{{ day.isoformat() }}">Try again</a>
+    <a href="/">Main Menu</a>
+
+</div>
+
+</body>
+</html>
