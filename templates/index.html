@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_topbar.html" import topbar %}
-{% from "_pitches.html" import pitches, tabs_script, result_line, match_strip, confetti_script, overlay_script %}
+{% from "_pitches.html" import pitches, tabs_script, result_line, match_strip, confetti_script, overlay_script, hint_sheet %}
 
 {% block title %}{% if daily %}Daily #{{ daily.number }} · {% endif %}Lineup Legends{% endblock %}
 {% block robots %}noindex, follow{% endblock %}
@@ -52,9 +52,13 @@
     <div class="result-line warn" id="replay-note" hidden></div>
     {% endif %}
 
-    {{ result_line(result) }}
+    {% if not result and hints_allowed and found_count == 0 and not hints_used %}
+        {{ result_line("💡 Stuck? Tap a ? shirt for a hint") }}
+    {% else %}
+        {{ result_line(result) }}
+    {% endif %}
 
-    {{ pitches(match, found_players, daily and daily.finished, just_found, build_rows, get_display_name) }}
+    {{ pitches(match, found_players, daily and daily.finished, just_found, build_rows, get_display_name, hints=hint_info, hintable=hints_allowed) }}
 
 </div>
 
@@ -69,7 +73,7 @@
                 {% if found_count == 22 %}Full lineup!{% elif daily.gave_up %}Challenge over{% else %}Done{% endif %}
             </h2>
             <div class="big-score">{{ found_count }}<small>/22</small></div>
-            <div class="sub">starters found in {{ daily.guesses | length }} guesses</div>
+            <div class="sub">starters found in {{ daily.guesses | length }} guesses{% if hints_used %} · 💡 {{ hints_used }} hint{{ "s" if hints_used != 1 }}{% endif %}</div>
             <pre class="share-grid" id="share-text">{{ share_text }}</pre>
             <div class="end-actions">
                 <button class="btn btn-primary btn-lg" type="button" id="share-btn">📋 Share result</button>
@@ -81,7 +85,7 @@
             <div class="kicker">{{ chip }}</div>
             <h2 class="display" id="end-title">Full lineup!</h2>
             <div class="big-score">22<small>/22</small></div>
-            <div class="sub">You named every starter.</div>
+            <div class="sub">You named every starter{% if hints_used %} with 💡 {{ hints_used }} hint{{ "s" if hints_used != 1 }}{% endif %}.</div>
             <div class="end-actions">
                 <a class="btn btn-primary btn-lg" href="/new-game">Next match →</a>
                 <button class="btn" type="button" data-close-overlay>See lineups</button>
@@ -91,6 +95,8 @@
     </div>
 </div>
 {% endif %}
+
+{% if hints_allowed %}{{ hint_sheet(hints_used, daily) }}{% endif %}
 {% endblock %}
 
 {% block scripts %}
@@ -127,6 +133,7 @@
         number: {{ daily.number }},
         found: {{ found_count }},
         guesses: {{ daily.guesses | length }},
+        hints: {{ hints_used }},
         gaveUp: {{ "true" if daily.gave_up else "false" }},
         home: {{ match.home_team | tojson }},
         away: {{ match.away_team | tojson }},

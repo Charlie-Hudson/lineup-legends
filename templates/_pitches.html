@@ -5,8 +5,10 @@
   reveal_all  show every name (game over); unfound ones are greyed out
   just_found  the starter found by the last guess, who gets the flip
   owners      head to head only: name -> 0 or 1, who found them
+  hints       name -> {level, nationality, number} for hinted players
+  hintable    unfound shirts can be tapped for a hint
 #}
-{% macro pitches(match, found, reveal_all, just_found, build_rows, get_display_name, owners=None) %}
+{% macro pitches(match, found, reveal_all, just_found, build_rows, get_display_name, owners=None, hints=None, hintable=False) %}
 
 {% set counts = [] %}
 {% set active = namespace(index=0) %}
@@ -32,6 +34,7 @@
 
 <main class="pitches">
 {% for team in match.teams %}
+{% set team_index = loop.index0 %}
 <section class="board {% if loop.index0 == active.index %}active{% endif %}" data-board="{{ loop.index0 }}">
 
     <div class="board-head">
@@ -54,18 +57,34 @@
                 {% set is_found = player.name in found %}
                 {% set missed = reveal_all and not is_found %}
                 {% set owner = owners.get(player.name) if owners else none %}
+                {% set hint = hints.get(player.name) if hints else none %}
+                {% set can_hint = hintable and not is_found and not (hint and hint.level >= 2) %}
                 <div class="shirt
                         {%- if player.name == just_found %} just-found{% endif %}
                         {%- if missed %} missed{% endif %}
-                        {%- if owner is not none %} by-p{{ owner }}{% endif %}"
-                     style="--kit: {{ team.shirt_colour }}; --kit-ink: {{ team.text_colour }};">
+                        {%- if owner is not none %} by-p{{ owner }}{% endif %}
+                        {%- if hint %} hinted{% endif %}
+                        {%- if can_hint %} hintable{% endif %}"
+                     style="--kit: {{ team.shirt_colour }}; --kit-ink: {{ team.text_colour }};"
+                     {%- if can_hint %}
+                     role="button" tabindex="0" aria-label="Get a hint for this player"
+                     data-team="{{ team_index }}" data-slot="{{ team.players.index(player) }}"
+                     data-level="{{ hint.level if hint else 0 }}"
+                     data-nationality="{{ hint.nationality or '' if hint else '' }}"
+                     {%- endif %}>
                     <span class="shade"></span>
                     <span class="shirt-neck"></span>
                     {% if is_found or reveal_all %}
                         <span class="player-name">{{ get_display_name(player.name) }}</span>
+                    {% elif hint %}
+                        <span class="hint-face">
+                            <span class="hint-num">{{ hint.number if hint.number is not none else "?" }}</span>
+                            {% if hint.nationality %}<span class="hint-nat">{{ hint.nationality }}</span>{% endif %}
+                        </span>
                     {% else %}
                         <span class="q">?</span>
                     {% endif %}
+                    {% if hint %}<span class="hint-badge" aria-hidden="true">💡</span>{% endif %}
                 </div>
             {% endfor %}
             </div>
@@ -155,6 +174,60 @@ document.querySelectorAll(".team-tab").forEach(function (tab) {
     document.querySelectorAll("[data-open-overlay]").forEach(function (b) {
         b.addEventListener("click", function () { overlay.hidden = false; });
     });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
+</script>
+{% endmacro %}
+
+{#
+  Tap an unfound shirt for a hint: nationality first, then shirt number.
+  Each hint is sent to /game/hint, which counts it and reloads the page.
+#}
+{% macro hint_sheet(hints_used, daily) %}
+<div class="overlay" id="hint-overlay" hidden>
+    <div class="card end-card hint-card" role="dialog" aria-modal="true" aria-labelledby="hint-title">
+        <button class="close-x" type="button" data-close-hint aria-label="Close">×</button>
+        <div class="kicker">💡 Hint</div>
+        <h2 class="display" id="hint-title">Need a clue?</h2>
+        <p class="sub" id="hint-known" hidden></p>
+        <form method="POST" action="/game/hint">
+            <input type="hidden" name="team" id="hint-team">
+            <input type="hidden" name="slot" id="hint-slot">
+            <button class="btn btn-primary btn-lg" type="submit" id="hint-go">Show nationality</button>
+        </form>
+        <p class="hint-cost">
+            Each hint is counted and shows on your result{% if daily %}. Players you find after a hint are yellow in your share grid{% endif %}.
+            {% if hints_used %}Hints used: {{ hints_used }}.{% endif %}
+        </p>
+    </div>
+</div>
+<script>
+(function () {
+    var overlay = document.getElementById("hint-overlay");
+    if (!overlay) return;
+    var go = document.getElementById("hint-go");
+    var known = document.getElementById("hint-known");
+
+    function open(shirt) {
+        var level = Number(shirt.dataset.level || 0);
+        document.getElementById("hint-team").value = shirt.dataset.team;
+        document.getElementById("hint-slot").value = shirt.dataset.slot;
+        go.textContent = level === 0 ? "Show nationality" : "Show shirt number";
+        known.hidden = !shirt.dataset.nationality;
+        known.textContent = shirt.dataset.nationality ? "Nationality: " + shirt.dataset.nationality : "";
+        overlay.hidden = false;
+        go.focus();
+    }
+    function close() { overlay.hidden = true; }
+
+    document.querySelectorAll(".shirt.hintable").forEach(function (shirt) {
+        shirt.addEventListener("click", function () { open(shirt); });
+        shirt.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(shirt); }
+        });
+    });
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+    overlay.querySelector("[data-close-hint]").addEventListener("click", close);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
 })();
 </script>

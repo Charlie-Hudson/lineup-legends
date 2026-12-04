@@ -4,6 +4,9 @@ Build the Lineup Legends match database from transfermarkt-datasets.
     python scripts/import_transfermarkt.py                  # download and build
     python scripts/import_transfermarkt.py --data-dir dl    # reuse files already in dl/
     python scripts/import_transfermarkt.py --db other.db    # write somewhere else
+    python scripts/import_transfermarkt.py --nationalities-only
+        # only add players' nationalities (for hints) to the existing
+        # database; matches and lineups are left exactly as they are
 
 transfermarkt-datasets (https://github.com/dcaribou/transfermarkt-datasets)
 is a free, CC0-licensed dataset of Transfermarkt data. Every lineup there
@@ -46,7 +49,7 @@ except ImportError:
 
 SOURCE = "transfermarkt"
 BASE_URL = "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data"
-FILES = ["games.csv.gz", "game_lineups.csv.gz"]
+FILES = ["games.csv.gz", "game_lineups.csv.gz", "players.csv.gz"]
 PREMIER_LEAGUE = "GB1"
 
 # Transfermarkt's club names, mapped to the short names the game uses
@@ -228,9 +231,9 @@ def layout(starters, formation):
     return grids
 
 
-def download(data_dir):
+def download(data_dir, files=FILES):
 
-    for name in FILES:
+    for name in files:
 
         target = os.path.join(data_dir, name)
 
@@ -349,6 +352,8 @@ def build(conn, data_dir):
             for order, player in enumerate(subs):
                 add_player(conn, match_id, team_id, player, 0, order, None)
 
+    fill_nationalities(conn, data_dir)
+
     seasons = sorted({int(g["season"]) for g in games})
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -360,6 +365,44 @@ def build(conn, data_dir):
     conn.commit()
 
     return len(games), complete
+
+
+def fill_nationalities(conn, data_dir):
+    """
+    Store each player's nationality (their first citizenship on
+    Transfermarkt), used for the nationality hint. Returns how many
+    players got one.
+    """
+
+    database.add_nationality_column(conn)
+
+    ours = {
+        row["external_id"]: row["entity_id"]
+        for row in conn.execute(
+            "SELECT external_id, entity_id FROM external_ids "
+            "WHERE entity_type = 'player' AND source = ?",
+            (SOURCE,)
+        )
+    }
+
+    updates = []
+
+    for row in read_csv(os.path.join(data_dir, "players.csv.gz")):
+
+        player_id = ours.get(row["player_id"])
+        country = (row.get("country_of_citizenship") or "").strip()
+
+        if player_id is not None and country:
+            updates.append((country, player_id))
+
+    conn.executemany(
+        "UPDATE players SET nationality = ? WHERE id = ?",
+        updates
+    )
+
+    conn.commit()
+
+    return len(updates), len(ours)
 
 
 def add_player(conn, match_id, team_id, row, is_starter, order, grid):
@@ -409,10 +452,27 @@ def main():
         "--data-dir",
         help="folder for the downloaded CSV files (default: a temp folder)"
     )
+    parser.add_argument(
+        "--nationalities-only",
+        action="store_true",
+        help="only add nationalities to the existing database"
+    )
     args = parser.parse_args()
 
     data_dir = args.data_dir or tempfile.mkdtemp(prefix="transfermarkt-")
     os.makedirs(data_dir, exist_ok=True)
+
+    if args.nationalities_only:
+        download(data_dir, ["players.csv.gz"])
+        conn = database.connect(args.db)
+        found, total = fill_nationalities(conn, data_dir)
+        conn.execute("VACUUM")
+        conn.close()
+        print(f"{found} of {total} players have a nationality.")
+        print(f"Saved to {args.db}")
+        if not args.data_dir:
+            shutil.rmtree(data_dir, ignore_errors=True)
+        return
 
     download(data_dir)
 

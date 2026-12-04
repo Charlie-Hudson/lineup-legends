@@ -7,7 +7,7 @@ repo, so Render gets it on every deploy and the game needs no API calls.
 Tables
 ------
 teams         one row per club (canonical name, e.g. "Manchester United")
-players       one row per player
+players       one row per player, with their nationality (used for hints)
 matches       one row per Premier League match, with score, venue, date,
               formations and the state of its lineup download
 lineups       one row per player per match: starter or substitute,
@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS teams (
 
 CREATE TABLE IF NOT EXISTS players (
     id          INTEGER PRIMARY KEY,
-    name        TEXT NOT NULL
+    name        TEXT NOT NULL,
+    nationality TEXT                    -- e.g. "England", NULL if unknown
 );
 
 CREATE TABLE IF NOT EXISTS matches (
@@ -120,7 +121,22 @@ def connect(path=DB_PATH):
 def init_db(conn):
 
     conn.executescript(SCHEMA)
+    add_nationality_column(conn)
     conn.commit()
+
+
+def has_nationality(conn):
+
+    columns = conn.execute("PRAGMA table_info(players)").fetchall()
+
+    return any(column["name"] == "nationality" for column in columns)
+
+
+def add_nationality_column(conn):
+    """Databases built before hints existed have no nationality column."""
+
+    if not has_nationality(conn):
+        conn.execute("ALTER TABLE players ADD COLUMN nationality TEXT")
 
 
 # ---------------------------------------------------------------------------
@@ -286,4 +302,36 @@ def load_match(conn, match):
         "home_goals": match["home_goals"],
         "away_goals": match["away_goals"],
         "teams": teams
+    }
+
+
+def hint_facts(conn, match_id, names):
+    """
+    Nationality and shirt number of the named starters in a match, for
+    hints: {name: {"nationality": "Spain", "number": 7}}. Either can be
+    None when the source didn't have it.
+    """
+
+    if not names:
+        return {}
+
+    nationality = (
+        "p.nationality" if has_nationality(conn) else "NULL"
+    )
+
+    marks = ",".join("?" * len(names))
+
+    rows = conn.execute(
+        f"SELECT p.name, {nationality} AS nationality, l.shirt_number "
+        "FROM lineups l JOIN players p ON p.id = l.player_id "
+        f"WHERE l.match_id = ? AND l.is_starter = 1 AND p.name IN ({marks})",
+        [match_id] + list(names)
+    ).fetchall()
+
+    return {
+        row["name"]: {
+            "nationality": row["nationality"],
+            "number": row["shirt_number"]
+        }
+        for row in rows
     }
