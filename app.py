@@ -15,6 +15,7 @@ from flask import redirect
 from flask import request
 from flask import jsonify
 from flask import send_from_directory
+from flask import g
 
 from dotenv import load_dotenv
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -32,7 +33,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.jinja_env.add_extension("jinja2.ext.do")
 
 # Bump to make browsers fetch the new stylesheet after a change
-ASSET_VERSION = "9"
+ASSET_VERSION = "11"
 
 
 # The site's public address, used in link previews, the sitemap and the
@@ -651,12 +652,28 @@ def get_daily_match(day):
     return match
 
 
-def daily_share_text(match, daily, found_players):
+def share_square(name, found_players, hinted_players):
+    """🟩 found unaided, 🟨 found after a hint, ⬛ not found."""
+
+    if name not in found_players:
+        return "⬛"
+
+    return "🟨" if name in hinted_players else "🟩"
+
+
+def daily_share_text(match, daily, found_players, streak=0):
+
+    # Starters a hint was used on. The hints feature adds each player's
+    # full name to daily["hinted"] when a hint for them is revealed.
+    hinted_players = set(daily.get("hinted") or [])
+
+    found = daily_found_count(match, found_players)
 
     lines = [
         f"⚽ Lineup Legends Daily #{daily['number']}",
-        f"{daily_found_count(match, found_players)}/22 starters "
-        f"in {len(daily['guesses'])} guesses",
+        f"{'🏆 ' if found == 22 else ''}{found}/22 "
+        f"in {len(daily['guesses'])} guesses"
+        + (" 🏳️" if daily.get("gave_up") and found < 22 else ""),
     ]
 
     # One row of squares per team, goalkeeper first, no names so it
@@ -666,12 +683,15 @@ def daily_share_text(match, daily, found_players):
         rows = build_rows(team)
 
         squares = "".join(
-            "🟩" if player["name"] in found_players else "⬛"
+            share_square(player["name"], found_players, hinted_players)
             for row in reversed(rows)
             for player in row
         )
 
         lines.append(squares)
+
+    if streak >= 2:
+        lines.append(f"🔥 {streak} day streak")
 
     return "\n".join(lines)
 
@@ -740,6 +760,20 @@ def save_daily_progress():
     }
 
 
+def mark_daily_finished(daily):
+    """Note when and by whom a daily was finished, for streaks and the
+    leaderboard (see daily_stats.py)."""
+
+    daily["finished"] = True
+    daily["finished_on"] = today_for_daily().isoformat()
+    daily["found"] = daily_found_count(
+        session["match"],
+        session.get("found_players", [])
+    )
+    user = g.get("user")
+    daily["player"] = user["id"] if user else None
+
+
 def record_daily_guess(result):
 
     daily = session.get("daily")
@@ -761,7 +795,7 @@ def record_daily_guess(result):
     )
 
     if found == 22:
-        daily["finished"] = True
+        mark_daily_finished(daily)
 
     session["daily"] = daily
     save_daily_progress()
@@ -841,8 +875,8 @@ def give_up_daily():
 
     if daily and not daily["finished"]:
 
-        daily["finished"] = True
         daily["gave_up"] = True
+        mark_daily_finished(daily)
         session["daily"] = daily
 
         save_daily_progress()
@@ -873,7 +907,8 @@ def daily_history():
 
     return render_template(
         "daily_history.html",
-        days=days
+        days=days,
+        stats=daily_stats.safe_player_stats()
     )
 
     return True
@@ -902,7 +937,8 @@ def title_screen():
         "home.html",
         daily_number=daily_number(today),
         daily_date=today.isoformat(),
-        seconds_to_next_daily=seconds_to_next_daily()
+        seconds_to_next_daily=seconds_to_next_daily(),
+        stats=daily_stats.safe_player_stats()
     )
 
 
@@ -945,6 +981,7 @@ SITEMAP_PAGES = [
     # (path, how often it changes, priority)
     ("/", "daily", "1.0"),
     ("/daily/history", "daily", "0.8"),
+    ("/leaderboard", "daily", "0.6"),
     ("/h2h/new", "monthly", "0.7"),
     ("/about", "monthly", "0.5"),
     ("/privacy", "yearly", "0.2"),
@@ -1083,13 +1120,30 @@ def game():
     daily = session.get("daily")
 
     share_text = None
+    stats = None
+    rank = None
 
     if daily and daily["finished"]:
+
+        stats = daily_stats.safe_player_stats()
+
+        # The streak only goes in the share text for today's challenge
+        streak = 0
+        if stats and daily["date"] == today_for_daily().isoformat():
+            streak = stats["streak"]
+
         share_text = daily_share_text(
             session["match"],
             daily,
-            found_players
+            found_players,
+            streak
         )
+
+        if stats and daily["date"] in stats["results"]:
+            try:
+                rank = daily_stats.my_rank(daily["date"], g.user["id"])
+            except Exception:
+                app.logger.exception("Couldn't work out the daily rank")
 
     return render_template(
         "index.html",
@@ -1098,6 +1152,13 @@ def game():
         found_players=found_players,
         daily=daily,
         share_text=share_text,
+        stats=stats,
+        rank=rank,
+        leaderboard_link=(
+            "/leaderboard?day=yesterday"
+            if daily and daily["date"] == (today_for_daily() - timedelta(days=1)).isoformat()
+            else "/leaderboard"
+        ),
         found_count=daily_found_count(
             session["match"],
             found_players
@@ -1326,6 +1387,12 @@ init_online_h2h(app, get_display_name, build_rows)
 from friends import init_friends
 
 init_friends(app)
+
+# Daily streaks, stats and leaderboards (after accounts, so the logged in
+# player is known when finished dailies are saved)
+import daily_stats
+
+daily_stats.init_daily_stats(app, today_for_daily, daily_number)
 
 
 if __name__ == "__main__":

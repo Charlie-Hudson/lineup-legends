@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}Daily Leaderboard · Lineup Legends{% endblock %}
+{% block description %}Who named the most starters in today's Lineup Legends daily challenge? See the leaderboard, for everyone and among your friends.{% endblock %}
+
+{% macro tab(label, href, active) %}
+<a class="seg-tab{% if active %} active{% endif %}" href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>
+{% endmacro %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+        <a class="btn btn-sm btn-primary" href="/daily">📅<span class="label-long"> Today's challenge</span><span class="label-short"> Play</span></a>
+    {% endcall %}
+
+    <div class="card panel fill board-panel">
+
+        <h1 class="display">🏆 Leaderboard</h1>
+        <p class="lead small">Daily #{{ number }} · {{ day.strftime("%a %d %b") }} · first tries on the day only</p>
+
+        <div class="seg-row">
+        <div class="seg">
+            {{ tab("Today", "/leaderboard?scope=" ~ scope, which == "today") }}
+            {{ tab("Yesterday", "/leaderboard?day=yesterday&scope=" ~ scope, which == "yesterday") }}
+        </div>
+        <div class="seg">
+            {{ tab("🌍 Everyone", "/leaderboard?day=" ~ which, scope == "everyone") }}
+            {{ tab("👥 Friends", "/leaderboard?day=" ~ which ~ "&scope=friends", scope == "friends") }}
+        </div>
+        </div>
+
+        {% if error %}
+            <div class="error">Couldn't load the leaderboard just now. Try again in a minute.</div>
+        {% elif scope == "friends" and not current_user %}
+            <div class="board-empty">
+                <p>Make a free account, add friends by username, and see how you all compare every day.</p>
+                <a class="btn btn-primary" href="/signup?next=/leaderboard%3Fscope%3Dfriends">Sign up free</a>
+                <a class="btn btn-ghost" href="/login?next=/leaderboard%3Fscope%3Dfriends">Log in</a>
+            </div>
+        {% elif not rows %}
+            <div class="board-empty">
+                {% if scope == "friends" %}
+                <p>None of your friends have finished this one yet.</p>
+                <a class="btn" href="/friends">👥 Add friends</a>
+                {% else %}
+                <p>Nobody has finished this one yet. Be the first!</p>
+                {% endif %}
+                {% if which == "today" %}<a class="btn btn-primary" href="/daily">Play today's match →</a>{% endif %}
+            </div>
+        {% else %}
+            <ol class="scroll-list board-list">
+                {% for row in rows %}
+                <li class="board-row{% if me and row.user_id == me.user_id %} me{% endif %}">
+                    <span class="board-rank">{% if row.rank == 1 %}🥇{% elif row.rank == 2 %}🥈{% elif row.rank == 3 %}🥉{% else %}{{ row.rank }}{% endif %}</span>
+                    <span class="board-name">{{ row.username }}{% if me and row.user_id == me.user_id %} <span class="muted">(you)</span>{% endif %}</span>
+                    <span class="board-detail">{{ row.guesses }} guesses{% if row.gave_up %} · gave up{% endif %}</span>
+                    <span class="day-score{% if row.found == 22 %} full{% endif %}">{{ row.found }}/22</span>
+                </li>
+                {% endfor %}
+            </ol>
+            {% if me and not me_shown %}
+            <div class="board-row me">
+                <span class="board-rank">{{ me.rank }}</span>
+                <span class="board-name">{{ me.username }} <span class="muted">(you)</span></span>
+                <span class="board-detail">{{ me.guesses }} guesses</span>
+                <span class="day-score{% if me.found == 22 %} full{% endif %}">{{ me.found }}/22</span>
+            </div>
+            {% endif %}
+            <p class="muted small center">{{ total }} {{ "player" if total == 1 else "players" }} · most starters found, then fewest guesses</p>
+        {% endif %}
+
+        {% if not current_user and scope == "everyone" %}
+        <p class="muted small center"><a href="/signup?next=/leaderboard">Sign up free</a> to get on the leaderboard and keep your streak.</p>
+        {% endif %}
+
+    </div>
+
+</div>
+{% endblock %}

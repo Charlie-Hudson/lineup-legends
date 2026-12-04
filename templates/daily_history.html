@@ -9,6 +9,7 @@
 
     {% call topbar("/") %}
         <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+        <a class="btn btn-sm" href="/leaderboard">🏆<span class="label-long"> Leaderboard</span></a>
         <a class="btn btn-sm btn-primary" href="/daily">📅<span class="label-long"> Today's challenge</span><span class="label-short"> Today</span></a>
     {% endcall %}
 
@@ -16,11 +17,12 @@
 
         <h1 class="display">Past Challenges</h1>
 
-        <div class="stats">
+        <div class="stats five">
             <div class="stat"><div class="stat-value" id="stat-played">0</div><div class="stat-label">Played</div></div>
-            <div class="stat"><div class="stat-value" id="stat-perfect">0</div><div class="stat-label">Full lineups</div></div>
-            <div class="stat"><div class="stat-value" id="stat-average">-</div><div class="stat-label">Average found</div></div>
-            <div class="stat"><div class="stat-value" id="stat-streak">0</div><div class="stat-label">Day streak</div></div>
+            <div class="stat" title="Full lineups (22/22)"><div class="stat-value" id="stat-wins">0%</div><div class="stat-label">Win rate</div></div>
+            <div class="stat"><div class="stat-value" id="stat-average">-</div><div class="stat-label">Avg found</div></div>
+            <div class="stat"><div class="stat-value" id="stat-streak">0</div><div class="stat-label">🔥 Streak</div></div>
+            <div class="stat"><div class="stat-value" id="stat-best">0</div><div class="stat-label">Best streak</div></div>
         </div>
 
         <div class="scroll-list">
@@ -38,7 +40,11 @@
         {% endfor %}
         </div>
 
-        <div class="lead" style="font-size: 12px;">Your results are saved in this browser.</div>
+        <div class="lead" style="font-size: 12px;">
+            {% if stats %}Saved to your account, so they follow you to any device. A win is a full 22/22.
+            {% elif current_user %}Your results are saved in this browser.
+            {% else %}Saved in this browser only. <a href="/signup?next=/daily/history">Sign up free</a> to keep your streak on any device and join the <a href="/leaderboard">leaderboard</a>.{% endif %}
+        </div>
 
     </div>
 
@@ -53,6 +59,23 @@
         saved = JSON.parse(localStorage.getItem("lineupLegendsDaily") || "{}");
     } catch (error) {
         saved = {};
+    }
+
+    // Logged in: the account's results and stats win over this browser's
+    var account = {{ stats | tojson if stats else "null" }};
+    if (account) {
+        Object.keys(account.results).forEach(function (day) {
+            var mine = account.results[day];
+            var local = saved[day] || {};
+            saved[day] = {
+                found: mine.found,
+                guesses: mine.guesses,
+                gaveUp: mine.gaveUp,
+                home: local.home,
+                away: local.away,
+                score: local.score
+            };
+        });
     }
 
     var played = 0;
@@ -71,8 +94,8 @@
         }
 
         row.querySelector(".day-detail").textContent =
-            result.home + " " + result.score + " " + result.away +
-            " · " + result.guesses + " guesses" +
+            (result.home ? result.home + " " + result.score + " " + result.away + " · " : "") +
+            result.guesses + " guesses" +
             (result.gaveUp ? " · gave up" : "");
 
         var link = row.querySelector("a.play");
@@ -85,8 +108,19 @@
         row.insertBefore(score, link);
     });
 
-    // Streak: days in a row played, counting back from today
-    // (or from yesterday if today isn't played yet)
+    if (account) {
+        document.getElementById("stat-played").textContent = account.played;
+        document.getElementById("stat-wins").textContent = account.win_rate + "%";
+        document.getElementById("stat-streak").textContent = account.streak;
+        document.getElementById("stat-best").textContent = account.best_streak;
+        if (account.average !== null) {
+            document.getElementById("stat-average").textContent = account.average.toFixed(1);
+        }
+        return;
+    }
+
+    // Streaks: days in a row played. The current one counts back from
+    // today (or from yesterday if today isn't played yet).
     var rows = document.querySelectorAll(".day");
     var streak = 0;
     for (var i = 0; i < rows.length; i++) {
@@ -96,11 +130,18 @@
             break;
         }
     }
+    var best = 0;
+    var run = 0;
+    for (var j = 0; j < rows.length; j++) {
+        run = saved[rows[j].dataset.date] ? run + 1 : 0;
+        best = Math.max(best, run);
+    }
 
     document.getElementById("stat-played").textContent = played;
-    document.getElementById("stat-perfect").textContent = perfect;
     document.getElementById("stat-streak").textContent = streak;
+    document.getElementById("stat-best").textContent = best;
     if (played) {
+        document.getElementById("stat-wins").textContent = Math.round(100 * perfect / played) + "%";
         document.getElementById("stat-average").textContent = (totalFound / played).toFixed(1);
     }
 })();

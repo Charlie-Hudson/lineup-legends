@@ -33,7 +33,7 @@
     <a class="daily-hero" href="/daily">
         <div class="kicker">Today's challenge</div>
         <div class="daily-title display">Daily #{{ daily_number }}</div>
-        <div class="daily-sub">Same match for everyone. Share your score with friends.</div>
+        <div class="daily-sub">{% if stats and stats.streak %}<span class="daily-streak">🔥 {{ stats.streak }} day streak.</span> Keep it going!{% else %}Same match for everyone. Share your score with friends.{% endif %}</div>
         <div class="daily-row">
             <span class="btn btn-primary btn-lg" id="daily-cta">Play today's match →</span>
             <span class="daily-played" id="daily-played"></span>
@@ -42,7 +42,8 @@
     </a>
 
     <div class="home-links">
-        <a href="/daily/history">📅 Past challenges and your stats</a>
+        <a href="/daily/history">📅 Past challenges and stats</a>
+        · <a href="/leaderboard">🏆 Leaderboard</a>
         {% if current_user %}· <a href="/friends" class="friends-link">👥 Friends{% if incoming and incoming.total %} <span class="badge" id="friends-badge">{{ incoming.total }}</span>{% endif %}</a>{% endif %}
         <span id="install-wrap" hidden> · <a href="#" id="install-app">📲 Get the app</a></span>
     </div>
