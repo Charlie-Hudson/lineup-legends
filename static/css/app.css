@@ -1777,3 +1777,30 @@ input {
         display: none;
     }
 }
+
+/* ---------- show/hide password ---------- */
+
+.pw-wrap {
+    position: relative;
+    display: block;
+}
+
+.pw-wrap input {
+    width: 100%;
+    padding-right: 68px !important;
+}
+
+.pw-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: #dfe8e2;
+    color: #0a1410;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+}
