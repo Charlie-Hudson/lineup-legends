@@ -7,7 +7,8 @@ Each player has 3 lives. On your turn you make one guess:
   - already found, or a guess that fits two starters
                          -> no penalty, guess again
 First player to lose all their lives loses. If every starter is found
-before that, the player who found the most wins (equal counts = draw).
+before that, the player with the most lives left wins. Level on lives:
+most starters found wins, and if that's level too it's a draw.
 
 Works with any mode that create_match() understands, so new modes only
 need adding to H2H_MODES.
@@ -167,7 +168,11 @@ def apply_guess(state, guess):
     elif len(state["found_by"]) >= total_starters:
 
         state["game_over"] = True
-        scores = [len(player["found"]) for player in state["players"]]
+        # Most lives left wins; if lives are level, most starters found
+        scores = [
+            (player["lives"], len(player["found"]))
+            for player in state["players"]
+        ]
 
         if scores[0] == scores[1]:
             state["winner"] = None
