@@ -38,6 +38,31 @@
 {% block body %}{% endblock %}
 {% block scripts %}{% endblock %}
 <script>
+// Show/hide button on every password box, so typos can be spotted
+document.querySelectorAll('input[type="password"]').forEach(function (input) {
+    var wrap = document.createElement("span");
+    wrap.className = "pw-wrap";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "pw-toggle";
+    button.textContent = "Show";
+    button.setAttribute("aria-label", "Show password");
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", function () {
+        var show = input.type === "password";
+        input.type = show ? "text" : "password";
+        button.textContent = show ? "Hide" : "Show";
+        button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        button.setAttribute("aria-pressed", String(show));
+        input.focus();
+    });
+    wrap.appendChild(button);
+    // Never submit the password as visible text (browsers then won't offer to save it properly)
+    if (input.form) input.form.addEventListener("submit", function () { input.type = "password"; });
+});
+
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
         navigator.serviceWorker.register("/sw.js").catch(function () {});

@@ -15,6 +15,15 @@
 {% block body %}
 <div class="app home">
 
+    <nav class="home-account" aria-label="Account">
+        {% if current_user %}
+        <a class="btn btn-sm btn-ghost" href="/account">👤 {{ current_user.username }}</a>
+        {% else %}
+        <a class="btn btn-sm btn-ghost" href="/login?next=/online">Log in</a>
+        <a class="btn btn-sm signup-cta" href="/signup?next=/online" id="open-signup">✨ Sign up free</a>
+        {% endif %}
+    </nav>
+
     <div class="home-hero">
         <img class="home-logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
         <h1 class="home-title display">Lineup <span>Legends</span></h1>
@@ -34,7 +43,7 @@
 
     <div class="home-links">
         <a href="/daily/history">📅 Past challenges and your stats</a>
-        · {% if current_user %}<a href="/friends" class="friends-link">👥 Friends{% if incoming and incoming.total %} <span class="badge" id="friends-badge">{{ incoming.total }}</span>{% endif %}</a> · <a href="/account">👤 {{ current_user.username }}</a>{% else %}<a href="/login?next=/online">👤 Log in</a>{% endif %}
+        {% if current_user %}· <a href="/friends" class="friends-link">👥 Friends{% if incoming and incoming.total %} <span class="badge" id="friends-badge">{{ incoming.total }}</span>{% endif %}</a>{% endif %}
         <span id="install-wrap" hidden> · <a href="#" id="install-app">📲 Get the app</a></span>
     </div>
 
@@ -157,7 +166,7 @@
     var popup = document.getElementById("signup-popup");
     var last = 0;
     try { last = Number(localStorage.getItem(KEY) || 0); } catch (error) {}
-    if (Date.now() - last < WEEK || /[?&]deleted=1/.test(location.search)) return;
+    var recent = Date.now() - last < WEEK || /[?&]deleted=1/.test(location.search);
 
     function remember() {
         try { localStorage.setItem(KEY, String(Date.now())); } catch (error) {}
@@ -167,7 +176,14 @@
         popup.hidden = true;
     }
 
-    setTimeout(function () {
+    // The Sign up button reopens the pop-up any time
+    var openButton = document.getElementById("open-signup");
+    if (openButton) openButton.addEventListener("click", function (event) {
+        event.preventDefault();
+        popup.hidden = false;
+    });
+
+    if (!recent) setTimeout(function () {
         popup.hidden = false;
         remember();
     }, 1200);

@@ -1777,3 +1777,74 @@ input {
         display: none;
     }
 }
+
+/* ---------- show/hide password ---------- */
+
+.pw-wrap {
+    position: relative;
+    display: block;
+}
+
+.pw-wrap input {
+    width: 100%;
+    padding-right: 68px !important;
+}
+
+.pw-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: #dfe8e2;
+    color: #0a1410;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* ---------- home account buttons ---------- */
+
+.home {
+    position: relative;
+}
+
+.home-account {
+    position: absolute;
+    top: clamp(8px, 1.6vh, 18px);
+    right: max(var(--gutter), env(safe-area-inset-right));
+    display: flex;
+    gap: 6px;
+    z-index: 2;
+}
+
+.signup-cta {
+    background: transparent;
+    color: var(--brand);
+    border: 2px solid var(--brand);
+    border-radius: 999px;
+    box-shadow: 0 0 16px rgba(200, 245, 60, 0.35);
+    animation: cta-glow 2.4s ease-in-out infinite;
+}
+
+.signup-cta:hover {
+    background: rgba(200, 245, 60, 0.12);
+}
+
+@keyframes cta-glow {
+    50% { box-shadow: 0 0 4px rgba(200, 245, 60, 0.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .signup-cta { animation: none; }
+}
+
+@media (max-width: 760px) {
+    .home-account {
+        position: static;
+        justify-content: flex-end;
+        flex-shrink: 0;
+    }
+}
