@@ -108,6 +108,7 @@ TEAM_COLOURS = {
     "Chelsea": {"shirt": "#034694", "text": "#FFFFFF"},
     "Crystal Palace": {"shirt": "#1B458F", "text": "#FFFFFF"},
     "Everton": {"shirt": "#003399", "text": "#FFFFFF"},
+    "Derby": {"shirt": "#FFFFFF", "text": "#000000"},
     "Fulham": {"shirt": "#FFFFFF", "text": "#000000"},
     "Huddersfield": {"shirt": "#0E63AD", "text": "#FFFFFF"},
     "Hull City": {"shirt": "#F4A300", "text": "#000000"},

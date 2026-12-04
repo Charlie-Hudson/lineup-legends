@@ -345,6 +345,178 @@
    "check": ""
   },
   {
+   "id": "20030511-chelsea",
+   "title": "Winner takes the last Champions League place",
+   "date": "2003-05-11",
+   "season": 2002,
+   "venue": "Stamford Bridge",
+   "home_team": "Chelsea",
+   "away_team": "Liverpool",
+   "home_goals": 2,
+   "away_goals": 1,
+   "teams": [
+    {
+     "name": "Chelsea",
+     "formation": "4-4-2",
+     "players": [
+      {
+       "name": "Carlo Cudicini",
+       "pos": "GK",
+       "number": 23,
+       "nationality": "Italy"
+      },
+      {
+       "name": "Mario Melchiot",
+       "pos": "RB",
+       "number": 15,
+       "nationality": "Netherlands"
+      },
+      {
+       "name": "William Gallas",
+       "pos": "CB",
+       "number": 13,
+       "nationality": "France"
+      },
+      {
+       "name": "Marcel Desailly",
+       "pos": "CB",
+       "number": 6,
+       "nationality": "France"
+      },
+      {
+       "name": "Celestine Babayaro",
+       "pos": "LB",
+       "number": 3,
+       "nationality": "Nigeria"
+      },
+      {
+       "name": "Jesper Gronkjaer",
+       "pos": "RM",
+       "number": 30,
+       "nationality": "Denmark"
+      },
+      {
+       "name": "Emmanuel Petit",
+       "pos": "CM",
+       "number": 17,
+       "nationality": "France"
+      },
+      {
+       "name": "Frank Lampard",
+       "pos": "CM",
+       "number": 8,
+       "nationality": "England"
+      },
+      {
+       "name": "Graeme Le Saux",
+       "pos": "LM",
+       "number": 14,
+       "nationality": "England"
+      },
+      {
+       "name": "Jimmy Floyd Hasselbaink",
+       "pos": "CF",
+       "number": 9,
+       "nationality": "Netherlands"
+      },
+      {
+       "name": "Eidur Gudjohnsen",
+       "pos": "CF",
+       "number": 22,
+       "nationality": "Iceland"
+      }
+     ],
+     "substitutes": [
+      "Mario Stanic",
+      "Gianfranco Zola",
+      "Carlton Cole",
+      "Ed de Goey",
+      "Jody Morris"
+     ]
+    },
+    {
+     "name": "Liverpool",
+     "formation": "4-4-2",
+     "players": [
+      {
+       "name": "Jerzy Dudek",
+       "pos": "GK",
+       "number": 1,
+       "nationality": "Poland"
+      },
+      {
+       "name": "Jamie Carragher",
+       "pos": "RB",
+       "number": 23,
+       "nationality": "England"
+      },
+      {
+       "name": "Sami Hyypia",
+       "pos": "CB",
+       "number": 4,
+       "nationality": "Finland"
+      },
+      {
+       "name": "Djimi Traore",
+       "pos": "CB",
+       "number": 30,
+       "nationality": "Mali"
+      },
+      {
+       "name": "John Arne Riise",
+       "pos": "LB",
+       "number": 18,
+       "nationality": "Norway"
+      },
+      {
+       "name": "El Hadji Diouf",
+       "pos": "RM",
+       "number": 9,
+       "nationality": "Senegal"
+      },
+      {
+       "name": "Steven Gerrard",
+       "pos": "CM",
+       "number": 17,
+       "nationality": "England"
+      },
+      {
+       "name": "Salif Diao",
+       "pos": "CM",
+       "number": 21,
+       "nationality": "Senegal"
+      },
+      {
+       "name": "Danny Murphy",
+       "pos": "LM",
+       "number": 13,
+       "nationality": "England"
+      },
+      {
+       "name": "Milan Baros",
+       "pos": "CF",
+       "number": 5,
+       "nationality": "Czech Republic"
+      },
+      {
+       "name": "Michael Owen",
+       "pos": "CF",
+       "number": 10,
+       "nationality": "England"
+      }
+     ],
+     "substitutes": [
+      "Emile Heskey",
+      "Patrik Berger",
+      "Bruno Cheyrou",
+      "Igor Biscan",
+      "Pegguy Arphexad"
+     ]
+    }
+   ],
+   "check": "Liverpool's midfield order (Diouf right, Murphy left) is a best guess."
+  },
+  {
    "id": "20030921-manchester-united",
    "title": "The Battle of Old Trafford",
    "date": "2003-09-21",
@@ -1721,6 +1893,178 @@
    "check": "Bolton's shape (Hierro holding) and Chelsea's front three (Jarosik right, Gudjohnsen left) are best guesses."
   },
   {
+   "id": "20050510-manchester-united",
+   "title": "The new champions win at Old Trafford",
+   "date": "2005-05-10",
+   "season": 2004,
+   "venue": "Old Trafford",
+   "home_team": "Manchester United",
+   "away_team": "Chelsea",
+   "home_goals": 1,
+   "away_goals": 3,
+   "teams": [
+    {
+     "name": "Manchester United",
+     "formation": "4-4-2",
+     "players": [
+      {
+       "name": "Roy Carroll",
+       "pos": "GK",
+       "number": 13,
+       "nationality": "Northern Ireland"
+      },
+      {
+       "name": "Gary Neville",
+       "pos": "RB",
+       "number": 2,
+       "nationality": "England"
+      },
+      {
+       "name": "Wes Brown",
+       "pos": "CB",
+       "number": 6,
+       "nationality": "England"
+      },
+      {
+       "name": "Rio Ferdinand",
+       "pos": "CB",
+       "number": 5,
+       "nationality": "England"
+      },
+      {
+       "name": "Mikael Silvestre",
+       "pos": "LB",
+       "number": 27,
+       "nationality": "France"
+      },
+      {
+       "name": "Darren Fletcher",
+       "pos": "RM",
+       "number": 24,
+       "nationality": "Scotland"
+      },
+      {
+       "name": "Roy Keane",
+       "pos": "CM",
+       "number": 16,
+       "nationality": "Republic of Ireland"
+      },
+      {
+       "name": "Paul Scholes",
+       "pos": "CM",
+       "number": 18,
+       "nationality": "England"
+      },
+      {
+       "name": "Cristiano Ronaldo",
+       "pos": "LM",
+       "number": 7,
+       "nationality": "Portugal"
+      },
+      {
+       "name": "Wayne Rooney",
+       "pos": "CF",
+       "number": 8,
+       "nationality": "England"
+      },
+      {
+       "name": "Ruud van Nistelrooy",
+       "pos": "CF",
+       "number": 10,
+       "nationality": "Netherlands"
+      }
+     ],
+     "substitutes": [
+      "Louis Saha",
+      "John O'Shea",
+      "Quinton Fortune",
+      "Alan Smith",
+      "Tim Howard"
+     ]
+    },
+    {
+     "name": "Chelsea",
+     "formation": "4-4-2",
+     "players": [
+      {
+       "name": "Carlo Cudicini",
+       "pos": "GK",
+       "number": 23,
+       "nationality": "Italy"
+      },
+      {
+       "name": "Glen Johnson",
+       "pos": "RB",
+       "number": 2,
+       "nationality": "England"
+      },
+      {
+       "name": "Ricardo Carvalho",
+       "pos": "CB",
+       "number": 6,
+       "nationality": "Portugal"
+      },
+      {
+       "name": "Robert Huth",
+       "pos": "CB",
+       "number": 29,
+       "nationality": "Germany"
+      },
+      {
+       "name": "William Gallas",
+       "pos": "LB",
+       "number": 13,
+       "nationality": "France"
+      },
+      {
+       "name": "Geremi",
+       "pos": "RM",
+       "number": 14,
+       "nationality": "Cameroon"
+      },
+      {
+       "name": "Claude Makelele",
+       "pos": "CM",
+       "number": 4,
+       "nationality": "France"
+      },
+      {
+       "name": "Frank Lampard",
+       "pos": "CM",
+       "number": 8,
+       "nationality": "England"
+      },
+      {
+       "name": "Tiago",
+       "pos": "LM",
+       "number": 30,
+       "nationality": "Portugal"
+      },
+      {
+       "name": "Joe Cole",
+       "pos": "CF",
+       "number": 10,
+       "nationality": "England"
+      },
+      {
+       "name": "Eidur Gudjohnsen",
+       "pos": "CF",
+       "number": 22,
+       "nationality": "Iceland"
+      }
+     ],
+     "substitutes": [
+      "Jiri Jarosik",
+      "Nuno Morais",
+      "Anthony Grant",
+      "Mikael Forssell",
+      "Petr Cech"
+     ]
+    }
+   ],
+   "check": "Chelsea's shape (Geremi right, Tiago left, Joe Cole up front) is a best guess."
+  },
+  {
    "id": "20050511-arsenal",
    "title": "Seven past Everton",
    "date": "2005-05-11",
@@ -1893,6 +2237,178 @@
    "check": ""
   },
   {
+   "id": "20051002-liverpool",
+   "title": "Chelsea run riot at Anfield",
+   "date": "2005-10-02",
+   "season": 2005,
+   "venue": "Anfield",
+   "home_team": "Liverpool",
+   "away_team": "Chelsea",
+   "home_goals": 1,
+   "away_goals": 4,
+   "teams": [
+    {
+     "name": "Liverpool",
+     "formation": "4-1-4-1",
+     "players": [
+      {
+       "name": "Pepe Reina",
+       "pos": "GK",
+       "number": 25,
+       "nationality": "Spain"
+      },
+      {
+       "name": "Steve Finnan",
+       "pos": "RB",
+       "number": 3,
+       "nationality": "Republic of Ireland"
+      },
+      {
+       "name": "Jamie Carragher",
+       "pos": "CB",
+       "number": 23,
+       "nationality": "England"
+      },
+      {
+       "name": "Sami Hyypia",
+       "pos": "CB",
+       "number": 4,
+       "nationality": "Finland"
+      },
+      {
+       "name": "Djimi Traore",
+       "pos": "LB",
+       "number": 21,
+       "nationality": "Mali"
+      },
+      {
+       "name": "Dietmar Hamann",
+       "pos": "DM",
+       "number": 16,
+       "nationality": "Germany"
+      },
+      {
+       "name": "Luis Garcia",
+       "pos": "RM",
+       "number": 10,
+       "nationality": "Spain"
+      },
+      {
+       "name": "Steven Gerrard",
+       "pos": "CM",
+       "number": 8,
+       "nationality": "England"
+      },
+      {
+       "name": "Xabi Alonso",
+       "pos": "CM",
+       "number": 14,
+       "nationality": "Spain"
+      },
+      {
+       "name": "John Arne Riise",
+       "pos": "LM",
+       "number": 6,
+       "nationality": "Norway"
+      },
+      {
+       "name": "Peter Crouch",
+       "pos": "CF",
+       "number": 15,
+       "nationality": "England"
+      }
+     ],
+     "substitutes": [
+      "Mohamed Sissoko",
+      "Florent Sinama-Pongolle",
+      "Djibril Cisse",
+      "Josemi",
+      "Scott Carson"
+     ]
+    },
+    {
+     "name": "Chelsea",
+     "formation": "4-3-3",
+     "players": [
+      {
+       "name": "Petr Cech",
+       "pos": "GK",
+       "number": 1,
+       "nationality": "Czech Republic"
+      },
+      {
+       "name": "William Gallas",
+       "pos": "RB",
+       "number": 13,
+       "nationality": "France"
+      },
+      {
+       "name": "Ricardo Carvalho",
+       "pos": "CB",
+       "number": 6,
+       "nationality": "Portugal"
+      },
+      {
+       "name": "John Terry",
+       "pos": "CB",
+       "number": 26,
+       "nationality": "England"
+      },
+      {
+       "name": "Asier del Horno",
+       "pos": "LB",
+       "number": 3,
+       "nationality": "Spain"
+      },
+      {
+       "name": "Claude Makelele",
+       "pos": "DM",
+       "number": 4,
+       "nationality": "France"
+      },
+      {
+       "name": "Michael Essien",
+       "pos": "CM",
+       "number": 5,
+       "nationality": "Ghana"
+      },
+      {
+       "name": "Frank Lampard",
+       "pos": "CM",
+       "number": 8,
+       "nationality": "England"
+      },
+      {
+       "name": "Joe Cole",
+       "pos": "RW",
+       "number": 10,
+       "nationality": "England"
+      },
+      {
+       "name": "Didier Drogba",
+       "pos": "CF",
+       "number": 15,
+       "nationality": "Ivory Coast"
+      },
+      {
+       "name": "Damien Duff",
+       "pos": "LW",
+       "number": 11,
+       "nationality": "Republic of Ireland"
+      }
+     ],
+     "substitutes": [
+      "Arjen Robben",
+      "Geremi",
+      "Robert Huth",
+      "Hernan Crespo",
+      "Carlo Cudicini"
+     ]
+    }
+   ],
+   "check": "Liverpool's shape (Hamann holding, Garcia right, Riise left) and Gallas at right back are best guesses."
+  },
+  {
    "id": "20051106-manchester-united",
    "title": "United end Chelsea's 40-game unbeaten run",
    "date": "2005-11-06",
@@ -2063,6 +2579,178 @@
     }
    ],
    "check": "United's midfield (Ronaldo left, Smith centre) is a best guess; van der Sar wore 19 that season."
+  },
+  {
+   "id": "20060325-liverpool",
+   "title": "Ten-man Liverpool win the derby",
+   "date": "2006-03-25",
+   "season": 2005,
+   "venue": "Anfield",
+   "home_team": "Liverpool",
+   "away_team": "Everton",
+   "home_goals": 3,
+   "away_goals": 1,
+   "teams": [
+    {
+     "name": "Liverpool",
+     "formation": "4-4-1-1",
+     "players": [
+      {
+       "name": "Pepe Reina",
+       "pos": "GK",
+       "number": 25,
+       "nationality": "Spain"
+      },
+      {
+       "name": "Steve Finnan",
+       "pos": "RB",
+       "number": 3,
+       "nationality": "Republic of Ireland"
+      },
+      {
+       "name": "Jamie Carragher",
+       "pos": "CB",
+       "number": 23,
+       "nationality": "England"
+      },
+      {
+       "name": "Sami Hyypia",
+       "pos": "CB",
+       "number": 4,
+       "nationality": "Finland"
+      },
+      {
+       "name": "John Arne Riise",
+       "pos": "LB",
+       "number": 6,
+       "nationality": "Norway"
+      },
+      {
+       "name": "Steven Gerrard",
+       "pos": "RM",
+       "number": 8,
+       "nationality": "England"
+      },
+      {
+       "name": "Mohamed Sissoko",
+       "pos": "CM",
+       "number": 22,
+       "nationality": "Mali"
+      },
+      {
+       "name": "Xabi Alonso",
+       "pos": "CM",
+       "number": 14,
+       "nationality": "Spain"
+      },
+      {
+       "name": "Harry Kewell",
+       "pos": "LM",
+       "number": 7,
+       "nationality": "Australia"
+      },
+      {
+       "name": "Luis Garcia",
+       "pos": "SS",
+       "number": 10,
+       "nationality": "Spain"
+      },
+      {
+       "name": "Peter Crouch",
+       "pos": "CF",
+       "number": 15,
+       "nationality": "England"
+      }
+     ],
+     "substitutes": [
+      "Stephen Warnock",
+      "Fernando Morientes",
+      "Robbie Fowler",
+      "Jan Kromkamp",
+      "Jerzy Dudek"
+     ]
+    },
+    {
+     "name": "Everton",
+     "formation": "4-4-2",
+     "players": [
+      {
+       "name": "Richard Wright",
+       "pos": "GK",
+       "number": 1,
+       "nationality": "England"
+      },
+      {
+       "name": "Tony Hibbert",
+       "pos": "RB",
+       "number": 22,
+       "nationality": "England"
+      },
+      {
+       "name": "David Weir",
+       "pos": "CB",
+       "number": 5,
+       "nationality": "Scotland"
+      },
+      {
+       "name": "Alan Stubbs",
+       "pos": "CB",
+       "number": 15,
+       "nationality": "England"
+      },
+      {
+       "name": "Gary Naysmith",
+       "pos": "LB",
+       "number": 3,
+       "nationality": "Scotland"
+      },
+      {
+       "name": "Leon Osman",
+       "pos": "RM",
+       "number": 21,
+       "nationality": "England"
+      },
+      {
+       "name": "Phil Neville",
+       "pos": "CM",
+       "number": 18,
+       "nationality": "England"
+      },
+      {
+       "name": "Tim Cahill",
+       "pos": "CM",
+       "number": 17,
+       "nationality": "Australia"
+      },
+      {
+       "name": "Kevin Kilbane",
+       "pos": "LM",
+       "number": 14,
+       "nationality": "Republic of Ireland"
+      },
+      {
+       "name": "James Beattie",
+       "pos": "CF",
+       "number": 8,
+       "nationality": "England"
+      },
+      {
+       "name": "James McFadden",
+       "pos": "CF",
+       "number": 11,
+       "nationality": "Scotland"
+      }
+     ],
+     "substitutes": [
+      "Duncan Ferguson",
+      "Andy van der Meyde",
+      "Joseph Yobo",
+      "Simon Davies",
+      "Iain Turner"
+     ]
+    }
+   ],
+   "check": "Liverpool's shape (Gerrard right, Garcia behind Crouch) is a best guess. Gerrard was sent off early."
   },
   {
    "id": "20060429-chelsea",
@@ -2753,6 +3441,178 @@
    "check": "United's shape (4-3-3, Solskjaer right, Rooney left) is a best guess."
   },
   {
+   "id": "20070901-liverpool",
+   "title": "Liverpool hit Derby for six",
+   "date": "2007-09-01",
+   "season": 2007,
+   "venue": "Anfield",
+   "home_team": "Liverpool",
+   "away_team": "Derby",
+   "home_goals": 6,
+   "away_goals": 0,
+   "teams": [
+    {
+     "name": "Liverpool",
+     "formation": "4-4-2",
+     "players": [
+      {
+       "name": "Pepe Reina",
+       "pos": "GK",
+       "number": 25,
+       "nationality": "Spain"
+      },
+      {
+       "name": "Steve Finnan",
+       "pos": "RB",
+       "number": 3,
+       "nationality": "Republic of Ireland"
+      },
+      {
+       "name": "Sami Hyypia",
+       "pos": "CB",
+       "number": 4,
+       "nationality": "Finland"
+      },
+      {
+       "name": "Daniel Agger",
+       "pos": "CB",
+       "number": 5,
+       "nationality": "Denmark"
+      },
+      {
+       "name": "Alvaro Arbeloa",
+       "pos": "LB",
+       "number": 17,
+       "nationality": "Spain"
+      },
+      {
+       "name": "Jermaine Pennant",
+       "pos": "RM",
+       "number": 16,
+       "nationality": "England"
+      },
+      {
+       "name": "Javier Mascherano",
+       "pos": "CM",
+       "number": 20,
+       "nationality": "Argentina"
+      },
+      {
+       "name": "Xabi Alonso",
+       "pos": "CM",
+       "number": 14,
+       "nationality": "Spain"
+      },
+      {
+       "name": "Ryan Babel",
+       "pos": "LM",
+       "number": 19,
+       "nationality": "Netherlands"
+      },
+      {
+       "name": "Fernando Torres",
+       "pos": "CF",
+       "number": 9,
+       "nationality": "Spain"
+      },
+      {
+       "name": "Dirk Kuyt",
+       "pos": "CF",
+       "number": 18,
+       "nationality": "Netherlands"
+      }
+     ],
+     "substitutes": [
+      "Yossi Benayoun",
+      "Andriy Voronin",
+      "Mohamed Sissoko",
+      "John Arne Riise",
+      "Charles Itandje"
+     ]
+    },
+    {
+     "name": "Derby",
+     "formation": "4-5-1",
+     "players": [
+      {
+       "name": "Stephen Bywater",
+       "pos": "GK",
+       "number": 43,
+       "nationality": "England"
+      },
+      {
+       "name": "Andy Griffin",
+       "pos": "RB",
+       "number": 18,
+       "nationality": "England"
+      },
+      {
+       "name": "Claude Davis",
+       "pos": "CB",
+       "number": 19,
+       "nationality": "Jamaica"
+      },
+      {
+       "name": "Andy Todd",
+       "pos": "CB",
+       "number": 17,
+       "nationality": "England"
+      },
+      {
+       "name": "Mo Camara",
+       "pos": "LB",
+       "number": 3,
+       "nationality": "Guinea"
+      },
+      {
+       "name": "Tyrone Mears",
+       "pos": "RM",
+       "number": 24,
+       "nationality": "England"
+      },
+      {
+       "name": "Bob Malcolm",
+       "pos": "CM",
+       "number": 21,
+       "nationality": "Scotland"
+      },
+      {
+       "name": "Matt Oakley",
+       "pos": "CM",
+       "number": 8,
+       "nationality": "England"
+      },
+      {
+       "name": "Stephen Pearson",
+       "pos": "CM",
+       "number": 25,
+       "nationality": "Scotland"
+      },
+      {
+       "name": "Craig Fagan",
+       "pos": "LM",
+       "number": 11,
+       "nationality": "England"
+      },
+      {
+       "name": "Steve Howard",
+       "pos": "CF",
+       "number": 9,
+       "nationality": "England"
+      }
+     ],
+     "substitutes": [
+      "Gary Teale",
+      "Jay McEveley",
+      "Darren Moore",
+      "Robert Earnshaw",
+      "Lewis Price"
+     ]
+    }
+   ],
+   "check": "Derby's positions are best guesses."
+  },
+  {
    "id": "20070929-portsmouth",
    "title": "Eleven goals at Fratton Park",
    "date": "2007-09-29",
@@ -2923,6 +3783,178 @@
     }
    ],
    "check": "Portsmouth's five-man midfield order is a best guess."
+  },
+  {
+   "id": "20080426-chelsea",
+   "title": "Ballack's double takes the title race to the last day",
+   "date": "2008-04-26",
+   "season": 2007,
+   "venue": "Stamford Bridge",
+   "home_team": "Chelsea",
+   "away_team": "Manchester United",
+   "home_goals": 2,
+   "away_goals": 1,
+   "teams": [
+    {
+     "name": "Chelsea",
+     "formation": "4-3-3",
+     "players": [
+      {
+       "name": "Petr Cech",
+       "pos": "GK",
+       "number": 1,
+       "nationality": "Czech Republic"
+      },
+      {
+       "name": "Paulo Ferreira",
+       "pos": "RB",
+       "number": 20,
+       "nationality": "Portugal"
+      },
+      {
+       "name": "Ricardo Carvalho",
+       "pos": "CB",
+       "number": 6,
+       "nationality": "Portugal"
+      },
+      {
+       "name": "John Terry",
+       "pos": "CB",
+       "number": 26,
+       "nationality": "England"
+      },
+      {
+       "name": "Ashley Cole",
+       "pos": "LB",
+       "number": 3,
+       "nationality": "England"
+      },
+      {
+       "name": "John Obi Mikel",
+       "pos": "DM",
+       "number": 12,
+       "nationality": "Nigeria"
+      },
+      {
+       "name": "Michael Essien",
+       "pos": "CM",
+       "number": 5,
+       "nationality": "Ghana"
+      },
+      {
+       "name": "Michael Ballack",
+       "pos": "CM",
+       "number": 13,
+       "nationality": "Germany"
+      },
+      {
+       "name": "Joe Cole",
+       "pos": "RW",
+       "number": 10,
+       "nationality": "England"
+      },
+      {
+       "name": "Didier Drogba",
+       "pos": "CF",
+       "number": 11,
+       "nationality": "Ivory Coast"
+      },
+      {
+       "name": "Salomon Kalou",
+       "pos": "LW",
+       "number": 21,
+       "nationality": "Ivory Coast"
+      }
+     ],
+     "substitutes": [
+      "Nicolas Anelka",
+      "Andriy Shevchenko",
+      "Claude Makelele",
+      "Juliano Belletti",
+      "Carlo Cudicini"
+     ]
+    },
+    {
+     "name": "Manchester United",
+     "formation": "4-4-2",
+     "players": [
+      {
+       "name": "Edwin van der Sar",
+       "pos": "GK",
+       "number": 1,
+       "nationality": "Netherlands"
+      },
+      {
+       "name": "Wes Brown",
+       "pos": "RB",
+       "number": 6,
+       "nationality": "England"
+      },
+      {
+       "name": "Rio Ferdinand",
+       "pos": "CB",
+       "number": 5,
+       "nationality": "England"
+      },
+      {
+       "name": "Nemanja Vidic",
+       "pos": "CB",
+       "number": 15,
+       "nationality": "Serbia"
+      },
+      {
+       "name": "Mikael Silvestre",
+       "pos": "LB",
+       "number": 27,
+       "nationality": "France"
+      },
+      {
+       "name": "Darren Fletcher",
+       "pos": "RM",
+       "number": 24,
+       "nationality": "Scotland"
+      },
+      {
+       "name": "Michael Carrick",
+       "pos": "CM",
+       "number": 16,
+       "nationality": "England"
+      },
+      {
+       "name": "Anderson",
+       "pos": "CM",
+       "number": 8,
+       "nationality": "Brazil"
+      },
+      {
+       "name": "Nani",
+       "pos": "LM",
+       "number": 17,
+       "nationality": "Portugal"
+      },
+      {
+       "name": "Ryan Giggs",
+       "pos": "CF",
+       "number": 11,
+       "nationality": "Wales"
+      },
+      {
+       "name": "Wayne Rooney",
+       "pos": "CF",
+       "number": 10,
+       "nationality": "England"
+      }
+     ],
+     "substitutes": [
+      "Owen Hargreaves",
+      "Cristiano Ronaldo",
+      "John O'Shea",
+      "Carlos Tevez",
+      "Tomasz Kuszczak"
+     ]
+    }
+   ],
+   "check": "United's front two (Giggs with Rooney) is a best guess; Ronaldo was on the bench."
   },
   {
    "id": "20080511-middlesbrough",
