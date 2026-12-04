@@ -17,7 +17,8 @@ from flask import request
 import online_store
 
 from accounts import login_required
-from head_to_head import H2H_MODES
+from online_h2h import KINDS
+from online_h2h import ONLINE_MODES
 from online_h2h import new_waiting_game
 
 
@@ -93,7 +94,8 @@ def friends_page():
         blocked=blocked,
         challenges_in=[c for c in challenges if c["to_id"] == me],
         challenges_out={c["to_id"]: c for c in challenges if c["from_id"] == me},
-        modes=H2H_MODES,
+        modes=ONLINE_MODES,
+        kinds=KINDS,
         note=request.args.get("note", ""),
         error=request.args.get("error", ""),
     )
@@ -197,7 +199,8 @@ def _challenge(other):
         if challenge["from_id"] == me and challenge["to_id"] == other["id"]:
             return redirect(f"/online/{challenge['game_code']}")
 
-    code = new_waiting_game(request.form.get("mode", "random"), g.user)
+    code = new_waiting_game(request.form.get("mode", "random"), g.user,
+                            request.form.get("kind", "h2h"))
 
     if code is None:
         return _back(error="Couldn't load a match right now. Please try again.")

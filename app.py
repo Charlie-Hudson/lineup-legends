@@ -32,7 +32,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.jinja_env.add_extension("jinja2.ext.do")
 
 # Bump to make browsers fetch the new stylesheet after a change
-ASSET_VERSION = "10"
+ASSET_VERSION = "11"
 
 
 # The site's public address, used in link previews, the sitemap and the
@@ -933,6 +933,18 @@ def title_screen():
     )
 
 
+@app.route("/solo")
+def single_player():
+
+    return render_template("solo.html")
+
+
+@app.route("/multiplayer")
+def multiplayer():
+
+    return render_template("multiplayer.html")
+
+
 @app.route("/about")
 def about():
 
@@ -972,6 +984,8 @@ SITEMAP_PAGES = [
     # (path, how often it changes, priority)
     ("/", "daily", "1.0"),
     ("/daily/history", "daily", "0.8"),
+    ("/solo", "monthly", "0.7"),
+    ("/multiplayer", "monthly", "0.7"),
     ("/h2h/new", "monthly", "0.7"),
     ("/about", "monthly", "0.5"),
     ("/privacy", "yearly", "0.2"),
