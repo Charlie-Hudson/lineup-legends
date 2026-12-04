@@ -34,7 +34,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.jinja_env.add_extension("jinja2.ext.do")
 
 # Bump to make browsers fetch the new stylesheet after a change
-ASSET_VERSION = "5"
+ASSET_VERSION = "6"
 
 
 # The site's public address, used in link previews. Set SITE_URL on Render
@@ -1441,6 +1441,10 @@ from online_h2h import init_online_h2h
 
 init_accounts(app)
 init_online_h2h(app, get_display_name, build_rows)
+
+from friends import init_friends
+
+init_friends(app)
 
 
 if __name__ == "__main__":
