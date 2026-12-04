@@ -1,5 +1,5 @@
 {
- "about": "Hand-picked classic Premier League matches (2000/01 to 2007/08) for Classic mode. Positions use GK, RB, CB, LB, DM, CM, RM, LM, AM, RW, LW, SS (second striker), CF. Players are listed from the back, and from right to left within each line. Nationality is the country the player represents internationally (uncapped players: the country they were eligible for and chose, usually their birth country). 'check' notes say what is a best guess.",
+ "about": "Hand-picked classic Premier League matches (2000/01 to 2007/08) for Classic mode. Positions use GK, RB, CB, LB, DM, CM, RM, LM, AM, RW, LW, SS (second striker), CF. Players are listed from the back, and from right to left within each line. Nationality is the country the player represents internationally (uncapped players: the country they were eligible for and chose, usually their birth country). 'check' notes say what is a best guess. Matches with \"held\": true stay out of the game until Charlie has checked them; set it to false to put one live.",
  "matches": [
   {
    "id": "20020508-manchester-united",
@@ -170,7 +170,8 @@
      ]
     }
    ],
-   "check": "ESPN lists Dennis Bergkamp on Arsenal's bench, but match reports say he was injured, so he is left off the bench."
+   "check": "ESPN lists Dennis Bergkamp on Arsenal's bench, but match reports say he was injured, so he is left off the bench.",
+   "held": true
   },
   {
    "id": "20021019-everton",
@@ -342,7 +343,8 @@
      ]
     }
    ],
-   "check": ""
+   "check": "",
+   "held": false
   },
   {
    "id": "20030511-chelsea",
@@ -514,7 +516,8 @@
      ]
     }
    ],
-   "check": "Liverpool's midfield order (Diouf right, Murphy left) is a best guess."
+   "check": "Liverpool's midfield order (Diouf right, Murphy left) is a best guess.",
+   "held": true
   },
   {
    "id": "20030921-manchester-united",
@@ -686,7 +689,8 @@
      ]
     }
    ],
-   "check": "United's shape (Phil Neville and Fortune in midfield, O'Shea at left back) is my reading of the team sheet."
+   "check": "United's shape (Phil Neville and Fortune in midfield, O'Shea at left back) is my reading of the team sheet.",
+   "held": true
   },
   {
    "id": "20040314-manchester-city",
@@ -858,7 +862,8 @@
      ]
     }
    ],
-   "check": "City's back four (Dunne at right back) and midfield order are best guesses."
+   "check": "City's back four (Dunne at right back) and midfield order are best guesses.",
+   "held": true
   },
   {
    "id": "20040409-arsenal",
@@ -1030,7 +1035,8 @@
      ]
     }
    ],
-   "check": ""
+   "check": "",
+   "held": false
   },
   {
    "id": "20040425-tottenham",
@@ -1202,7 +1208,8 @@
      ]
     }
    ],
-   "check": ""
+   "check": "",
+   "held": false
   },
   {
    "id": "20040515-arsenal",
@@ -1374,7 +1381,8 @@
      ]
     }
    ],
-   "check": ""
+   "check": "",
+   "held": false
   },
   {
    "id": "20041024-manchester-united",
@@ -1546,7 +1554,8 @@
      ]
     }
    ],
-   "check": ""
+   "check": "",
+   "held": false
   },
   {
    "id": "20041113-tottenham",
@@ -1718,7 +1727,8 @@
      ]
     }
    ],
-   "check": "Spurs' midfield order (Brown right, Ziegler left) is a best guess."
+   "check": "Spurs' midfield order (Brown right, Ziegler left) is a best guess.",
+   "held": true
   },
   {
    "id": "20050430-bolton",
@@ -1890,7 +1900,8 @@
      ]
     }
    ],
-   "check": "Bolton's shape (Hierro holding) and Chelsea's front three (Jarosik right, Gudjohnsen left) are best guesses."
+   "check": "Bolton's shape (Hierro holding) and Chelsea's front three (Jarosik right, Gudjohnsen left) are best guesses.",
+   "held": true
   },
   {
    "id": "20050510-manchester-united",
@@ -2062,7 +2073,8 @@
      ]
     }
    ],
-   "check": "Chelsea's shape (Geremi right, Tiago left, Joe Cole up front) is a best guess."
+   "check": "Chelsea's shape (Geremi right, Tiago left, Joe Cole up front) is a best guess.",
+   "held": true
   },
   {
    "id": "20050511-arsenal",
@@ -2234,7 +2246,8 @@
      ]
     }
    ],
-   "check": ""
+   "check": "",
+   "held": false
   },
   {
    "id": "20051002-liverpool",
@@ -2406,7 +2419,8 @@
      ]
     }
    ],
-   "check": "Liverpool's shape (Hamann holding, Garcia right, Riise left) and Gallas at right back are best guesses."
+   "check": "Liverpool's shape (Hamann holding, Garcia right, Riise left) and Gallas at right back are best guesses.",
+   "held": true
   },
   {
    "id": "20051106-manchester-united",
@@ -2578,7 +2592,8 @@
      ]
     }
    ],
-   "check": "United's midfield (Ronaldo left, Smith centre) is a best guess; van der Sar wore 19 that season."
+   "check": "United's midfield (Ronaldo left, Smith centre) is a best guess; van der Sar wore 19 that season.",
+   "held": true
   },
   {
    "id": "20060325-liverpool",
@@ -2750,7 +2765,8 @@
      ]
     }
    ],
-   "check": "Liverpool's shape (Gerrard right, Garcia behind Crouch) is a best guess. Gerrard was sent off early."
+   "check": "Liverpool's shape (Gerrard right, Garcia behind Crouch) is a best guess. Gerrard was sent off early.",
+   "held": true
   },
   {
    "id": "20060429-chelsea",
@@ -2922,7 +2938,8 @@
      ]
     }
    ],
-   "check": ""
+   "check": "",
+   "held": false
   },
   {
    "id": "20060507-arsenal",
@@ -3094,7 +3111,8 @@
      ]
     }
    ],
-   "check": "Wigan's midfield order is a best guess."
+   "check": "Wigan's midfield order is a best guess.",
+   "held": true
   },
   {
    "id": "20070331-liverpool",
@@ -3266,7 +3284,8 @@
      ]
     }
    ],
-   "check": "Arsenal's midfield (Diaby centre, Denilson left) is a best guess."
+   "check": "Arsenal's midfield (Diaby centre, Denilson left) is a best guess.",
+   "held": true
   },
   {
    "id": "20070513-manchester-united",
@@ -3438,7 +3457,8 @@
      ]
     }
    ],
-   "check": "United's shape (4-3-3, Solskjaer right, Rooney left) is a best guess."
+   "check": "United's shape (4-3-3, Solskjaer right, Rooney left) is a best guess.",
+   "held": true
   },
   {
    "id": "20070901-liverpool",
@@ -3610,7 +3630,8 @@
      ]
     }
    ],
-   "check": "Derby's positions are best guesses."
+   "check": "Derby's positions are best guesses.",
+   "held": true
   },
   {
    "id": "20070929-portsmouth",
@@ -3782,7 +3803,8 @@
      ]
     }
    ],
-   "check": "Portsmouth's five-man midfield order is a best guess."
+   "check": "Portsmouth's five-man midfield order is a best guess.",
+   "held": true
   },
   {
    "id": "20080426-chelsea",
@@ -3954,7 +3976,8 @@
      ]
     }
    ],
-   "check": "United's front two (Giggs with Rooney) is a best guess; Ronaldo was on the bench."
+   "check": "United's front two (Giggs with Rooney) is a best guess; Ronaldo was on the bench.",
+   "held": true
   },
   {
    "id": "20080511-middlesbrough",
@@ -4126,7 +4149,8 @@
      ]
     }
    ],
-   "check": "Both teams' midfield order is a best guess."
+   "check": "Both teams' midfield order is a best guess.",
+   "held": true
   }
  ]
 }

@@ -116,7 +116,10 @@ def validate(match):
 
 @functools.lru_cache(maxsize=1)
 def all_matches():
-    """Every classic match, oldest first. Read once per server start."""
+    """
+    Every playable classic match, oldest first, leaving out ones marked
+    "held". Read once per server start.
+    """
 
     if not os.path.exists(CLASSICS_PATH):
         return ()
@@ -127,7 +130,10 @@ def all_matches():
     for match in matches:
         validate(match)
 
-    return tuple(sorted(matches, key=lambda m: m["date"]))
+    # Held matches have a best guess Charlie hasn't checked yet
+    playable = [m for m in matches if not m.get("held")]
+
+    return tuple(sorted(playable, key=lambda m: m["date"]))
 
 
 def count():
