@@ -21,6 +21,7 @@ from dotenv import load_dotenv
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import database
+import online_store
 
 load_dotenv()
 
@@ -33,7 +34,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.jinja_env.add_extension("jinja2.ext.do")
 
 # Bump to make browsers fetch the new stylesheet after a change
-ASSET_VERSION = "16"
+ASSET_VERSION = "17"
 
 
 # The site's public address, used in link previews, the sitemap and the
@@ -1224,6 +1225,7 @@ def game():
         ),
         mode=session.get("mode"),
         hints_allowed=hints_allowed(),
+        show_hint_tip=hint_tip_due(hints_used),
         hint_info=hint_info(found_players, hints),
         hints_used=hints_used,
         get_display_name=get_display_name,
@@ -1306,8 +1308,51 @@ def hint_info(found_players, hints):
     return info
 
 
+# The one-time bubble that points at a ? shirt. The browser remembers
+# it in localStorage; a logged in player's account remembers it too, so
+# they don't see it again on another device.
+HINT_TIP = "hints"
+
+
+def hint_tip_due(hints_used):
+
+    if not hints_allowed() or hints_used:
+        return False
+
+    user = g.get("user")
+
+    if user:
+        try:
+            return not online_store.has_seen_tip(user["id"], HINT_TIP)
+        except Exception:
+            app.logger.exception("Couldn't check the hint tip")
+
+    return True
+
+
+def mark_hint_tip_seen():
+
+    user = g.get("user")
+
+    if user:
+        try:
+            online_store.mark_tip_seen(user["id"], HINT_TIP)
+        except Exception:
+            app.logger.exception("Couldn't save the hint tip")
+
+
+@app.route("/tips/hints/seen", methods=["POST"])
+def hint_tip_seen():
+
+    mark_hint_tip_seen()
+
+    return ("", 204)
+
+
 @app.route("/game/hint", methods=["POST"])
 def take_hint():
+
+    mark_hint_tip_seen()
 
     if not hints_allowed():
         return redirect("/game")

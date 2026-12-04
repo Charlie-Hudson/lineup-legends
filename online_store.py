@@ -160,6 +160,7 @@ def delete_user(user_id):
         ))
         conn.execute(delete(user_emails).where(user_emails.c.user_id == user_id))
         conn.execute(delete(daily_results).where(daily_results.c.user_id == user_id))
+        conn.execute(delete(user_tips).where(user_tips.c.user_id == user_id))
         conn.execute(delete(users).where(users.c.id == user_id))
 
 
@@ -676,3 +677,40 @@ def daily_leaderboard(day, only_user_ids=None):
 
     with engine().connect() as conn:
         return [dict(row) for row in conn.execute(query).mappings().all()]
+
+
+# ---------- one-time tips ----------
+#
+# Tips a player has already seen (for example "hints", the bubble that
+# points at a ? shirt), so a logged in player sees each one only once,
+# on any device.
+
+user_tips = Table(
+    "user_tips",
+    metadata,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("tip", String(30), primary_key=True),
+    Column("seen_at", Float, nullable=False),
+)
+
+
+def has_seen_tip(user_id, tip):
+
+    with engine().connect() as conn:
+        return conn.execute(
+            select(user_tips.c.tip).where(user_tips.c.user_id == user_id, user_tips.c.tip == tip)
+        ).first() is not None
+
+
+def mark_tip_seen(user_id, tip):
+
+    if has_seen_tip(user_id, tip):
+        return
+
+    try:
+        with engine().begin() as conn:
+            conn.execute(insert(user_tips).values(user_id=user_id, tip=tip, seen_at=time.time()))
+    except Exception:
+        # Marked a moment ago from another tab
+        if not has_seen_tip(user_id, tip):
+            raise
