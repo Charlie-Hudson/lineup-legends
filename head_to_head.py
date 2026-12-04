@@ -220,6 +220,8 @@ def apply_guess(state, guess):
 
         state["found_by"][starter] = state["turn"]
         current["found"].append(starter)
+        # The page flips this player's shirt
+        state["last_found"] = starter
         state["last_result"] = (
             f"✅ {current['name']} found {starter}!"
         )

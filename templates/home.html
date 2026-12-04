@@ -1,197 +1,76 @@
-<!DOCTYPE html>
-<html>
-<head>
+{% extends "base.html" %}
 
-<title>Lineup Legends</title>
+{% block body %}
+<div class="app home">
 
-<style>
+    <div class="home-hero">
+        <img class="home-logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
+        <h1 class="home-title display">Lineup <span>Legends</span></h1>
+        <p class="home-tagline">Name every starter from a real Premier League match.</p>
+    </div>
 
-body {
-    margin: 0;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #0f172a;
-    color: white;
-    font-family: Arial, sans-serif;
-}
-
-.container {
-    width: 100%;
-    max-width: 1000px;
-    text-align: center;
-}
-
-.card {
-    background: #1e293b;
-    padding: 70px;
-    border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-}
-
-h1 {
-    font-size: 72px;
-    margin-bottom: 20px;
-}
-
-.subtitle {
-    font-size: 28px;
-    color: #cbd5e1;
-    margin-bottom: 50px;
-}
-
-.mode-button {
-    display: block;
-    width: 100%;
-    padding: 28px;
-    margin-bottom: 20px;
-    border: none;
-    border-radius: 12px;
-    font-size: 34px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-.mode-button:hover {
-    transform: scale(1.02);
-}
-
-.daily {
-    background: #f59e0b;
-    color: #111827;
-}
-
-.history-link {
-    display: inline-block;
-    margin-top: 8px;
-    color: #fbbf24;
-    font-size: 20px;
-}
-
-.random {
-    background: #2563eb;
-    color: white;
-}
-
-.bigsix {
-    background: #dc2626;
-    color: white;
-}
-
-.h2h {
-    background: #7c3aed;
-    color: white;
-}
-
-.mode-description {
-    font-size: 22px;
-    margin-top: 8px;
-    margin-bottom: 30px;
-    color: #cbd5e1;
-}
-
-.season-info {
-    margin-top: 40px;
-    font-size: 22px;
-    color: #94a3b8;
-}
-
-
-</style>
-
-</head>
-
-<body>
-
-<div class="container">
-
-<div class="card">
-
-<h1>⚽ Lineup Legends</h1>
-
-<div class="subtitle">
-    Name every starter from a real Premier League match.
-</div>
-
-<form action="/daily">
-
-<button
-    class="mode-button daily"
-    type="submit">
-
-    📅 Daily Challenge
-
-</button>
-
-</form>
-
-<div class="mode-description">
-    Same match for everyone, new one every day.
-    Share your score with friends.
-    <br>
-    <a class="history-link" href="/daily/history">
-        View past challenges
+    <a class="daily-hero" href="/daily">
+        <div class="kicker">Today's challenge</div>
+        <div class="daily-title display">Daily #{{ daily_number }}</div>
+        <div class="daily-sub">Same match for everyone. Share your score with friends.</div>
+        <div class="daily-row">
+            <span class="btn btn-primary btn-lg" id="daily-cta">Play today's match →</span>
+            <span class="daily-played" id="daily-played"></span>
+            <span class="muted">Next in <span class="countdown" id="countdown" data-seconds="{{ seconds_to_next_daily }}">--:--:--</span></span>
+        </div>
     </a>
-</div>
 
-<form action="/play/random">
+    <div class="home-links"><a href="/daily/history">📅 Past challenges and your stats</a></div>
 
-<button
-    class="mode-button random"
-    type="submit">
+    <div class="mode-grid">
+        <a class="card mode-tile" href="/play/random">
+            <span class="icon">🎲</span>
+            <span class="name display">Random Match</span>
+            <span class="desc">Any fixture from 2016/17 to 2024/25</span>
+        </a>
+        <a class="card mode-tile" href="/play/bigsix">
+            <span class="icon">🔥</span>
+            <span class="name display">Big Six</span>
+            <span class="desc">Arsenal, Chelsea, Liverpool, City, United and Spurs only</span>
+        </a>
+        <a class="card mode-tile" href="/h2h/new">
+            <span class="icon">⚔️</span>
+            <span class="name display">Head to Head</span>
+            <span class="desc">Two players, one screen, 3 lives each</span>
+        </a>
+    </div>
 
-    🎲 Random Match
-
-</button>
-
-</form>
-
-<div class="mode-description">
-    Any Premier League fixture from 2016/17 to 2024/25
-</div>
-
-<form action="/play/bigsix">
-
-<button
-    class="mode-button bigsix"
-    type="submit">
-
-    🔥 Big Six Matchup
-
-</button>
-
-</form>
-
-<div class="mode-description">
-    Arsenal, Chelsea, Liverpool, Manchester City,
-    Manchester United and Tottenham only
-</div>
-
-<form action="/h2h/new">
-
-<button
-    class="mode-button h2h"
-    type="submit">
-
-    ⚔️ Head to Head
-
-</button>
-
-</form>
-
-<div class="mode-description">
-    Two players, one screen. Take turns naming starters with 3 lives each
-</div>
-
-<div class="season-info">
-    Premier League Seasons 2016/17 - 2024/25
-</div>
+    {% include "_footer.html" %}
 
 </div>
+{% endblock %}
 
-</div>
+{% block scripts %}
+<script>
+(function () {
+    // Countdown to the next daily challenge (midnight UK time)
+    var el = document.getElementById("countdown");
+    var end = Date.now() + Number(el.dataset.seconds) * 1000;
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    function tick() {
+        var left = Math.max(0, Math.round((end - Date.now()) / 1000));
+        el.textContent = pad(Math.floor(left / 3600)) + ":" + pad(Math.floor(left / 60) % 60) + ":" + pad(left % 60);
+        if (left === 0) { setTimeout(function () { location.reload(); }, 1500); return; }
+        setTimeout(tick, 1000);
+    }
+    tick();
 
-</body>
-</html>
+    // Already played today? Show the score saved in this browser
+    try {
+        var saved = JSON.parse(localStorage.getItem("lineupLegendsDaily") || "{}");
+        var today = saved[{{ daily_date | tojson }}];
+        if (today) {
+            var played = document.getElementById("daily-played");
+            played.textContent = "✓ You got " + today.found + "/22";
+            played.style.display = "inline";
+            document.getElementById("daily-cta").textContent = "See your result →";
+        }
+    } catch (error) {}
+})();
+</script>
+{% endblock %}

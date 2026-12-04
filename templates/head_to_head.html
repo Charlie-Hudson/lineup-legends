@@ -1,457 +1,101 @@
-<!DOCTYPE html>
-<html>
-<head>
-<title>Lineup Legends · Head to Head</title>
-
-<style>
-
-body {
-    margin: 0;
-    padding: 30px;
-    font-family: Arial, sans-serif;
-    background: #0f172a;
-    color: white;
-}
-
-.container {
-    max-width: 1800px;
-    margin: auto;
-}
-
-.card {
-    background: #1e293b;
-    padding: 30px;
-    border-radius: 12px;
-    text-align: center;
-}
-
-h1 { font-size: 42px; }
-h2 { font-size: 34px; }
-h3 { font-size: 24px; }
-
-p {
-    font-size: 20px;
-}
-
-.top-buttons {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-    margin-bottom: 20px;
-}
-
-.menu-btn,
-.new-game-btn,
-.submit-btn {
-    display: inline-block;
-    text-decoration: none;
-    padding: 14px 24px;
-    border-radius: 8px;
-    border: none;
-    cursor: pointer;
-    font-size: 20px;
-    font-weight: bold;
-}
-
-.menu-btn {
-    background: #475569;
-    color: white;
-}
-
-.new-game-btn {
-    background: #2563eb;
-    color: white;
-}
-
-.guess-form {
-    margin-top: 25px;
-    margin-bottom: 25px;
-}
-
-.guess-input {
-    width: 450px;
-    padding: 16px;
-    border-radius: 8px;
-    border: none;
-    font-size: 22px;
-}
-
-.result-message {
-    font-size: 32px;
-    font-weight: bold;
-    margin: 20px 0;
-}
-
-.teams-container {
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 40px;
-    flex-wrap: wrap;
-    margin-top: 30px;
-}
-
-.team-board {
-    position: relative;
-    width: 520px;
-    height: 720px;
-    padding: 20px;
-    border-radius: 16px;
-    background:
-        repeating-linear-gradient(
-            90deg,
-            #228b47,
-            #228b47 80px,
-            #1e8f45 80px,
-            #1e8f45 160px
-        );
-    border: 2px solid white;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-.halfway-line {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    background: rgba(255,255,255,0.7);
-    z-index: 1;
-}
-
-.centre-circle {
-    position: absolute;
-    width: 110px;
-    height: 110px;
-    border: 2px solid rgba(255,255,255,0.7);
-    border-radius: 50%;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 1;
-}
-
-.centre-spot {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background: white;
-    border-radius: 50%;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 1;
-}
-
-.penalty-top,
-.penalty-bottom {
-    position: absolute;
-    width: 180px;
-    height: 90px;
-    border: 2px solid rgba(255,255,255,0.7);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 1;
-}
-
-.penalty-top {
-    top: 0;
-}
-
-.penalty-bottom {
-    bottom: 0;
-}
-
-.team-title {
-    position: relative;
-    z-index: 2;
-}
-
-.team-counter {
-    position: relative;
-    z-index: 2;
-    font-size: 22px;
-    font-weight: bold;
-    margin-bottom: 15px;
-    color: white;
-    text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
-}
-
-.pitch-body {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    position: relative;
-    z-index: 2;
-}
-
-.row {
-    display: flex;
-    justify-content: center;
-    gap: 16px;
-}
-
-.shirt-wrapper {
-    perspective: 1000px;
-}
-
-.shirt {
-    position: relative;
-    width: 95px;
-    height: 95px;
-    border-radius: 10px 10px 14px 14px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    font-size: 18px;
-    font-weight: bold;
-    padding: 4px 8px 8px 8px;
-    box-shadow: 0 6px 14px rgba(0,0,0,0.35);
-    transition: transform 0.8s ease;
-}
-
-.player-name {
-    display: inline-block;
-    transform: translateY(-8px);
-    line-height: 1;
-    letter-spacing: -0.3px;
-}
-
-.shirt::before {
-    content: "";
-    position: absolute;
-    width: 24px;
-    height: 24px;
-    left: -16px;
-    top: 8px;
-    background: inherit;
-    border-radius: 8px;
-    transform: rotate(25deg);
-}
-
-.shirt::after {
-    content: "";
-    position: absolute;
-    width: 24px;
-    height: 24px;
-    right: -16px;
-    top: 8px;
-    background: inherit;
-    border-radius: 8px;
-    transform: rotate(-25deg);
-}
-
-.shirt-neck {
-    position: absolute;
-    width: 22px;
-    height: 10px;
-    background: white;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    border-radius: 0 0 10px 10px;
-}
-
-.revealed {
-    animation: revealFlip 0.8s ease;
-}
-
-@keyframes revealFlip {
-    0% { transform: rotateY(0deg); }
-    50% { transform: rotateY(90deg); }
-    100% { transform: rotateY(0deg); }
-}
-
-
-/* ---- head to head ---- */
-
-.timer {
-    font-size: 44px;
-    font-weight: bold;
-    margin: 10px 0 0 0;
-    font-variant-numeric: tabular-nums;
-}
-
-.timer.low {
-    color: #ef4444;
-}
-
-.mode-tag {
-    color: #94a3b8;
-    font-size: 20px;
-    margin-top: -10px;
-}
-
-.scoreboard {
-    display: flex;
-    justify-content: center;
-    gap: 30px;
-    margin: 25px 0;
-    flex-wrap: wrap;
-}
-
-.player-card {
-    min-width: 260px;
-    padding: 18px 26px;
-    border-radius: 12px;
-    background: #0f172a;
-    border: 3px solid transparent;
-    opacity: 0.6;
-}
-
-.player-card.active {
-    opacity: 1;
-}
-
-.player-card.p0.active { border-color: #f59e0b; }
-.player-card.p1.active { border-color: #22d3ee; }
-
-.player-card .pname {
-    font-size: 26px;
-    font-weight: bold;
-}
-
-.p0 .pname { color: #f59e0b; }
-.p1 .pname { color: #22d3ee; }
-
-.player-card .lives {
-    font-size: 30px;
-    margin: 8px 0;
-    letter-spacing: 4px;
-}
-
-.player-card .score {
-    font-size: 20px;
-    color: #cbd5e1;
-}
-
-.turn-banner {
-    font-size: 30px;
-    font-weight: bold;
-}
-
-.turn-banner.p0 { color: #f59e0b; }
-.turn-banner.p1 { color: #22d3ee; }
-
-.winner-banner {
-    font-size: 40px;
-    font-weight: bold;
-    margin: 20px 0;
-}
-
-.shirt.by-p0 { outline: 4px solid #f59e0b; outline-offset: 2px; }
-.shirt.by-p1 { outline: 4px solid #22d3ee; outline-offset: 2px; }
-
-.shirt.missed {
-    opacity: 0.45;
-}
-
-.shirt .player-name {
-    font-size: 15px;
-}
-
-</style>
-</head>
-
-<body>
-
-<div class="container">
-
-<div class="card">
-
-<h1>Lineup Legends</h1>
-<div class="mode-tag">⚔️ Head to Head · {{ mode_label }}</div>
-
-<div class="top-buttons" style="margin-top: 20px;">
-
-    <a class="menu-btn" href="/h2h/quit">
-        🏠 Main Menu
-    </a>
-
-    <a class="new-game-btn" href="/h2h/rematch">
-        🔁 {% if state.game_over %}Rematch{% else %}New Match{% endif %}
-    </a>
-
-</div>
-
-<h2>
-{{ match.home_team }}
-vs
-{{ match.away_team }}
-</h2>
-
-<h3>{{ match.score }}</h3>
-
-<p>🏟 {{ match.stadium }} · 📅 {{ match.date }} · 🏆 Season {{ match.season }}</p>
-
-<div class="scoreboard">
-
-{% for player in state.players %}
-
-<div class="player-card p{{ loop.index0 }} {% if not state.game_over and state.turn == loop.index0 %}active{% endif %}">
-
-    <div class="pname">{{ player.name }}</div>
-
-    <div class="lives">
-        {% for i in range(lives_max) %}{% if i < player.lives %}❤️{% else %}🖤{% endif %}{% endfor %}
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+{% from "_pitches.html" import pitches, tabs_script, result_line, match_strip, confetti_script, overlay_script %}
+
+{% block title %}Head to Head · Lineup Legends{% endblock %}
+
+{% block body %}
+{% set last = state.last_result or "" %}
+{% set just_found = state.last_found if last.startswith("✅") else none %}
+<div class="app">
+
+    {% call topbar("/h2h/quit", "⚔️ Head to Head · " ~ mode_label) %}
+        <a class="btn btn-sm btn-ghost" href="/h2h/quit" title="Main menu">🏠<span class="label-long"> Menu</span></a>
+        <a class="btn btn-sm btn-primary" href="/h2h/rematch">🔁<span class="label-long"> {% if state.game_over %}Rematch{% else %}New match{% endif %}</span></a>
+    {% endcall %}
+
+    {{ match_strip(match) }}
+
+    <section class="duel">
+        {% for player in state.players %}
+        {% if loop.index0 == 1 %}
+        <div class="clock">
+            {% if state.game_over %}
+                <div class="turn display">Full time</div>
+            {% else %}
+                <div class="turn display p{{ state.turn }}">{{ state.players[state.turn].name }}'s turn</div>
+                <div class="timer" id="timer">{{ seconds_left }}s</div>
+            {% endif %}
+        </div>
+        {% endif %}
+        <div class="player-card p{{ loop.index0 }} {% if not state.game_over and state.turn == loop.index0 %}active{% endif %}">
+            <div class="pname display">{{ player.name }}</div>
+            <div>
+                <div class="lives" aria-label="{{ player.lives }} lives left">{% for i in range(lives_max) %}{% if i < player.lives %}❤️{% else %}🖤{% endif %}{% endfor %}</div>
+                <div class="score">{{ player.found | length }} found</div>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+
+    {% if state.game_over %}
+    <div class="done-bar">
+        <span>{% if state.winner is none %}🤝 Draw{% else %}🏆 {{ state.players[state.winner].name }} wins{% endif %}</span>
+        <button class="btn btn-sm btn-primary" type="button" data-open-overlay>Show result</button>
     </div>
+    {% else %}
+    <div class="guess-bar">
+        <form method="POST" class="guess-form" action="/h2h">
+            <input class="guess-input" type="text" name="guess" placeholder="Name a starter"
+                   autocomplete="off" autocapitalize="words" spellcheck="false" autofocus aria-label="Player name">
+            <button class="btn btn-primary" type="submit">Guess</button>
+        </form>
+        <form method="POST" id="timeout-form" action="/h2h">
+            <input type="hidden" name="timeout" value="1">
+        </form>
+    </div>
+    {% endif %}
 
-    <div class="score">{{ player.found | length }} found</div>
+    {{ result_line(last) }}
+
+    {{ pitches(match, state.found_by, state.game_over, just_found, build_rows, get_display_name, state.found_by) }}
 
 </div>
-
-{% endfor %}
-
-</div>
-
-{% if state.last_result %}
-<div class="result-message">
-    {{ state.last_result }}
-</div>
-{% endif %}
 
 {% if state.game_over %}
-
-<div class="winner-banner">
-    {% if state.winner is none %}
-        🤝 It's a draw!
-    {% else %}
-        🏆 {{ state.players[state.winner].name }} wins!
-    {% endif %}
+<div class="overlay" id="end-overlay">
+    <div class="card end-card" role="dialog" aria-modal="true" aria-labelledby="end-title">
+        <button class="close-x" type="button" data-close-overlay aria-label="Close">×</button>
+        <div class="kicker">Head to Head · {{ mode_label }}</div>
+        <h2 class="display" id="end-title">
+            {% if state.winner is none %}It's a draw!{% else %}🏆 {{ state.players[state.winner].name }} wins!{% endif %}
+        </h2>
+        <div class="duel-result">
+            {% for player in state.players %}
+            <div class="p{{ loop.index0 }}">
+                <div class="pname">{{ player.name }}</div>
+                <div class="big-score" style="font-size: 56px;">{{ player.found | length }}</div>
+                <div class="muted">found · {{ player.lives }} {{ "life" if player.lives == 1 else "lives" }} left</div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="end-actions">
+            <a class="btn btn-primary btn-lg" href="/h2h/rematch">🔁 Rematch</a>
+            <button class="btn" type="button" data-close-overlay>See lineups</button>
+            <a class="btn" href="/h2h/quit">Menu</a>
+        </div>
+    </div>
 </div>
+{% endif %}
+{% endblock %}
 
+{% block scripts %}
+{{ tabs_script() }}
+
+{% if state.game_over %}
+{{ overlay_script() }}
+{% if state.winner is not none %}{{ confetti_script() }}{% endif %}
 {% else %}
-
-<div class="turn-banner p{{ state.turn }}">
-    {{ state.players[state.turn].name }}'s turn
-</div>
-
-<div class="timer" id="timer">⏱ {{ seconds_left }}s</div>
-
-<form method="POST" class="guess-form">
-
-<input
-    class="guess-input"
-    type="text"
-    name="guess"
-    placeholder="Name a starter"
-    autocomplete="off"
-    autofocus>
-
-<button class="submit-btn" type="submit">
-    Guess
-</button>
-
-</form>
-
-<form method="POST" id="timeout-form">
-    <input type="hidden" name="timeout" value="1">
-</form>
-
 <script>
 (function () {
     var left = {{ seconds_left }};
@@ -460,9 +104,8 @@ vs
 
     function tick() {
         left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-        el.textContent = "⏱ " + left + "s";
+        el.textContent = left + "s";
         el.classList.toggle("low", left <= 10);
-
         if (left <= 0) {
             document.getElementById("timeout-form").submit();
             return;
@@ -473,99 +116,5 @@ vs
     tick();
 })();
 </script>
-
 {% endif %}
-
-<div class="teams-container">
-
-{% for team in match.teams %}
-
-<div class="team-board">
-
-    <div class="halfway-line"></div>
-    <div class="centre-circle"></div>
-    <div class="centre-spot"></div>
-    <div class="penalty-top"></div>
-    <div class="penalty-bottom"></div>
-
-    <div class="team-title">
-
-        <h3>
-            ⚽ {{ team.name }}
-            ({{ team.formation }})
-        </h3>
-
-        {% set counter = namespace(found=0) %}
-
-        {% for player in team.players %}
-            {% if player.name in state.found_by %}
-                {% set counter.found = counter.found + 1 %}
-            {% endif %}
-        {% endfor %}
-
-        <div class="team-counter">
-            {{ counter.found }} / 11 Found
-        </div>
-
-    </div>
-
-    <div class="pitch-body">
-
-        {% for row in build_rows(team) %}
-
-        <div class="row">
-
-            {% for player in row %}
-
-                {% set finder = state.found_by.get(player.name) %}
-
-                <div class="shirt-wrapper">
-
-                    <div
-                        class="shirt
-                            {% if finder is not none %}revealed by-p{{ finder }}{% endif %}
-                            {% if finder is none and state.game_over %}missed{% endif %}"
-                        style="
-                            background: {{ team.shirt_colour }};
-                            color: {{ team.text_colour }};
-                        "
-                    >
-
-                        <div class="shirt-neck"></div>
-
-                        {% if finder is not none or state.game_over %}
-
-                            <span class="player-name">
-                                {{ get_display_name(player.name) }}
-                            </span>
-
-                        {% else %}
-
-                            ?
-
-                        {% endif %}
-
-                    </div>
-
-                </div>
-
-                {% endfor %}
-
-        </div>
-
-        {% endfor %}
-
-    </div>
-
-</div>
-
-{% endfor %}
-
-</div>
-
-</div>
-
-</div>
-
-</body>
-</html>
+{% endblock %}

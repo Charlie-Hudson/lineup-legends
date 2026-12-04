@@ -17,12 +17,37 @@ from flask import request
 from flask import jsonify
 
 from dotenv import load_dotenv
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 import database
 
 load_dotenv()
 
 app = Flask(__name__)
+
+# Render sits behind a proxy; trust its headers so full links (like the
+# link preview image) use https and the real domain.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+
+app.jinja_env.add_extension("jinja2.ext.do")
+
+# Bump to make browsers fetch the new stylesheet after a change
+ASSET_VERSION = "2"
+
+
+# The site's public address, used in link previews. Set SITE_URL on Render
+# once the custom domain is live (e.g. https://lineuplegendsgame.com);
+# until then the address the page was loaded from is used.
+SITE_URL = os.getenv("SITE_URL", "").rstrip("/")
+
+
+@app.context_processor
+def page_settings():
+
+    return {
+        "asset_version": ASSET_VERSION,
+        "site_url": SITE_URL or request.host_url.rstrip("/")
+    }
 
 # Set SECRET_KEY in the environment (e.g. on Render). The fallback is random
 # per process, so sessions reset on restart if it is not set.
@@ -869,11 +894,51 @@ def daily_history():
     return True
 
 
+def seconds_to_next_daily():
+    """Seconds until midnight UK time, when the next challenge starts."""
+
+    now = datetime.now(DAILY_TIMEZONE)
+
+    midnight = datetime.combine(
+        now.date() + timedelta(days=1),
+        datetime.min.time(),
+        tzinfo=DAILY_TIMEZONE
+    )
+
+    return max(0, int(midnight.timestamp() - now.timestamp()))
+
+
 @app.route("/")
 def title_screen():
 
+    today = today_for_daily()
+
     return render_template(
-        "home.html"
+        "home.html",
+        daily_number=daily_number(today),
+        daily_date=today.isoformat(),
+        seconds_to_next_daily=seconds_to_next_daily()
+    )
+
+
+@app.route("/about")
+def about():
+
+    return render_template(
+        "info_page.html",
+        heading="About",
+        content="info/about.html"
+    )
+
+
+@app.route("/privacy")
+def privacy():
+
+    return render_template(
+        "info_page.html",
+        heading="Privacy",
+        content="info/privacy.html",
+        updated="4 December 2026"
     )
 
 
@@ -954,6 +1019,7 @@ def game():
             session["match"],
             found_players
         ),
+        mode=session.get("mode"),
         get_display_name=get_display_name,
         build_rows=build_rows
     )
