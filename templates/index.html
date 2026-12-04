@@ -43,6 +43,8 @@ p {
 .menu-btn,
 .new-game-btn,
 .submit-btn {
+    display: inline-block;
+    text-decoration: none;
     padding: 14px 24px;
     border-radius: 8px;
     border: none;
@@ -277,16 +279,12 @@ p {
 
 <div class="top-buttons">
 
-    <a href="/main-menu">
-        <button class="menu-btn">
-            🏠 Main Menu
-        </button>
+    <a class="menu-btn" href="/main-menu">
+        🏠 Main Menu
     </a>
 
-    <a href="/new-game">
-        <button class="new-game-btn">
-            🎲 New Match
-        </button>
+    <a class="new-game-btn" href="/new-game">
+        🎲 New Match
     </a>
 
 </div>
@@ -310,7 +308,8 @@ vs
     type="text"
     name="guess"
     placeholder="Enter player name"
-    autocomplete="off">
+    autocomplete="off"
+    autofocus>
 
 <button class="submit-btn" type="submit">
     Submit
@@ -362,13 +361,11 @@ vs
 
     <div class="pitch-body">
 
-        {% for row_num in range(5,0,-1) %}
+        {% for row in build_rows(team) %}
 
         <div class="row">
 
-            {% for player in team.players %}
-
-                {% if player.grid.startswith(row_num|string + ":") %}
+            {% for player in row %}
 
                 <div class="shirt-wrapper">
 
@@ -397,8 +394,6 @@ vs
                     </div>
 
                 </div>
-
-                {% endif %}
 
             {% endfor %}
 
