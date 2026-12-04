@@ -546,8 +546,9 @@ from head_to_head import init_head_to_head
 init_head_to_head(
     app,
     create_match,
-    player_matches,
-    get_display_name
+    find_best_matches,
+    get_display_name,
+    build_rows
 )
 
 

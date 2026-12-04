@@ -43,6 +43,8 @@ p {
 .menu-btn,
 .new-game-btn,
 .submit-btn {
+    display: inline-block;
+    text-decoration: none;
     padding: 14px 24px;
     border-radius: 8px;
     border: none;
@@ -355,16 +357,12 @@ p {
 
 <div class="top-buttons" style="margin-top: 20px;">
 
-    <a href="/h2h/quit">
-        <button class="menu-btn">
-            🏠 Main Menu
-        </button>
+    <a class="menu-btn" href="/h2h/quit">
+        🏠 Main Menu
     </a>
 
-    <a href="/h2h/rematch">
-        <button class="new-game-btn">
-            🔁 {% if state.game_over %}Rematch{% else %}New Match{% endif %}
-        </button>
+    <a class="new-game-btn" href="/h2h/rematch">
+        🔁 {% if state.game_over %}Rematch{% else %}New Match{% endif %}
     </a>
 
 </div>
@@ -474,13 +472,11 @@ vs
 
     <div class="pitch-body">
 
-        {% for row_num in range(5,0,-1) %}
+        {% for row in build_rows(team) %}
 
         <div class="row">
 
-            {% for player in team.players %}
-
-                {% if player.grid.startswith(row_num|string + ":") %}
+            {% for player in row %}
 
                 {% set finder = state.found_by.get(player.name) %}
 
@@ -514,9 +510,7 @@ vs
 
                 </div>
 
-                {% endif %}
-
-            {% endfor %}
+                {% endfor %}
 
         </div>
 

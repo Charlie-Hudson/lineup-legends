@@ -3,7 +3,8 @@
 Each player has 3 lives. On your turn you make one guess:
   - a new starter        -> you score them, turn passes
   - a wrong name / a sub -> you lose a life, turn passes
-  - already found        -> no penalty, guess again
+  - already found, or a guess that fits two starters
+                         -> no penalty, guess again
 First player to lose all their lives loses. If every starter is found
 before that, the player who found the most wins (equal counts = draw).
 
@@ -30,17 +31,26 @@ bp = Blueprint("head_to_head", __name__)
 
 # Filled in by init_head_to_head() so this module never imports app.py
 _create_match = None
-_player_matches = None
+_find_best_matches = None
 _get_display_name = None
+_build_rows = None
 
 
-def init_head_to_head(app, create_match, player_matches, get_display_name):
+def init_head_to_head(
+    app,
+    create_match,
+    find_best_matches,
+    get_display_name,
+    build_rows
+):
 
-    global _create_match, _player_matches, _get_display_name
+    global _create_match, _find_best_matches
+    global _get_display_name, _build_rows
 
     _create_match = create_match
-    _player_matches = player_matches
+    _find_best_matches = find_best_matches
     _get_display_name = get_display_name
+    _build_rows = build_rows
 
     app.register_blueprint(bp)
 
@@ -76,20 +86,18 @@ def _start_game(mode, names):
     }
 
 
-def _find_player(match, guess, key):
+def _find_players(match, guess, key):
+
+    names = []
 
     for team in match["teams"]:
 
         if key == "players":
-            names = [player["name"] for player in team["players"]]
+            names += [player["name"] for player in team["players"]]
         else:
-            names = team["substitutes"]
+            names += team["substitutes"]
 
-        for name in names:
-            if _player_matches(guess, name):
-                return name
-
-    return None
+    return _find_best_matches(guess, names)
 
 
 def apply_guess(state, guess):
@@ -101,15 +109,26 @@ def apply_guess(state, guess):
     current = state["players"][state["turn"]]
     match = state["match"]
 
-    starter = _find_player(match, guess, "players")
+    matches = _find_players(match, guess, "players")
+    unfound = [name for name in matches if name not in state["found_by"]]
 
-    if starter and starter in state["found_by"]:
+    if matches and not unfound:
 
         state["last_result"] = (
-            f"⚠ {starter} is already found. "
+            f"⚠ {matches[0]} is already found. "
             f"{current['name']}, guess again."
         )
         return state
+
+    if len(unfound) > 1:
+
+        state["last_result"] = (
+            "🤔 More than one player matches that. "
+            f"{current['name']}, try their full name."
+        )
+        return state
+
+    starter = unfound[0] if unfound else None
 
     if starter:
 
@@ -123,7 +142,8 @@ def apply_guess(state, guess):
 
         current["lives"] -= 1
 
-        bench = _find_player(match, guess, "substitutes")
+        bench_matches = _find_players(match, guess, "substitutes")
+        bench = bench_matches[0] if bench_matches else None
 
         if bench:
             state["last_result"] = (
@@ -217,6 +237,7 @@ def h2h_game():
         mode_label=H2H_MODES.get(state["mode"], state["mode"]),
         lives_max=STARTING_LIVES,
         get_display_name=_get_display_name,
+        build_rows=_build_rows,
     )
 
 
