@@ -440,6 +440,7 @@ def open_challenges(user_id):
         row = dict(row)
         state = json.loads(row.pop("state"))
         row["mode"] = state["mode"]
+        row["kind"] = state.get("kind", "h2h")
         row["from_name"] = state["players"][0]["name"]
         result.append(row)
 
