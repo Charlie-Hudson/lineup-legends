@@ -2,7 +2,8 @@
 
 Each player has 3 lives. On your turn you make one guess:
   - a new starter        -> you score them, turn passes
-  - a wrong name / a sub -> you lose a life, turn passes
+  - a sub (near miss)    -> no penalty, turn passes
+  - a wrong name         -> you lose a life, turn passes
   - already found, or a guess that fits two starters
                          -> no penalty, guess again
 First player to lose all their lives loses. If every starter is found
@@ -140,17 +141,17 @@ def apply_guess(state, guess):
 
     else:
 
-        current["lives"] -= 1
-
         bench_matches = _find_players(match, guess, "substitutes")
         bench = bench_matches[0] if bench_matches else None
 
         if bench:
+            # Near miss: no life lost, but the turn still passes
             state["last_result"] = (
                 f"🟡 {bench} was on the bench. "
-                f"{current['name']} loses a life."
+                f"No life lost."
             )
         else:
+            current["lives"] -= 1
             state["last_result"] = (
                 f"❌ \"{guess}\" didn't start. "
                 f"{current['name']} loses a life."
