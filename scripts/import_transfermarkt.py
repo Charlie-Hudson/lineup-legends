@@ -261,15 +261,16 @@ def read_csv(path):
         yield from csv.DictReader(handle)
 
 
-def build(conn, data_dir):
+def build(conn, data_dir, competition_id=PREMIER_LEAGUE,
+          competition="Premier League", team_names=TEAM_NAMES):
 
     games = [
         row for row in read_csv(os.path.join(data_dir, "games.csv.gz"))
-        if row["competition_id"] == PREMIER_LEAGUE
+        if row["competition_id"] == competition_id
     ]
 
     def team_name(name):
-        return TEAM_NAMES.get(name, name)
+        return team_names.get(name, name)
 
     # Stable order, so ids come out the same on every rebuild
     games.sort(key=lambda g: (g["date"], team_name(g["home_club_name"])))
@@ -317,11 +318,12 @@ def build(conn, data_dir):
         has_lineups = all(len(s[2]) == 11 for s in sides)
 
         match_id = conn.execute(
-            "INSERT INTO matches (season, round, kickoff, venue, "
-            "home_team_id, away_team_id, home_goals, away_goals, "
+            "INSERT INTO matches (competition, season, round, kickoff, "
+            "venue, home_team_id, away_team_id, home_goals, away_goals, "
             "home_formation, away_formation, status, source, lineup_status) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'FT', ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'FT', ?, ?)",
             (
+                competition,
                 int(game["season"]),
                 game["round"],
                 game["date"],

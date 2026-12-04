@@ -109,7 +109,7 @@ def number(value):
 # Reading the Kaggle file
 # ---------------------------------------------------------------------------
 
-def read_kaggle(path, seasons):
+def read_kaggle(path, seasons, league=LEAGUE_NAME):
     """
     Premier League matches from the Kaggle file for the given seasons
     (starting years). Each match has both teams' starters as
@@ -122,12 +122,12 @@ def read_kaggle(path, seasons):
     source = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     source.row_factory = sqlite3.Row
 
-    league = source.execute(
-        "SELECT id FROM League WHERE name = ?", (LEAGUE_NAME,)
+    league_row = source.execute(
+        "SELECT id FROM League WHERE name = ?", (league,)
     ).fetchone()
 
-    if not league:
-        raise SystemExit(f"No '{LEAGUE_NAME}' in {path}. Is it the right file?")
+    if not league_row:
+        raise SystemExit(f"No '{league}' in {path}. Is it the right file?")
 
     teams = {
         row["team_api_id"]: row["team_long_name"]
@@ -145,7 +145,7 @@ def read_kaggle(path, seasons):
     rows = source.execute(
         f"SELECT * FROM Match WHERE league_id = ? AND season IN ({marks}) "
         "ORDER BY date, match_api_id",
-        [league["id"]] + labels
+        [league_row["id"]] + labels
     ).fetchall()
 
     source.close()
@@ -350,14 +350,81 @@ def pair_players(theirs, ours):
     return pairs
 
 
-def check_positions(conn, kaggle_path):
+def learn_team_names(conn, matches):
     """
-    Compare Kaggle's X/Y spots with Transfermarkt's named positions for
-    the seasons both have. Returns which way Kaggle's X runs and prints
-    how well they agree. Raises CheckFailed if they don't agree enough.
+    Kaggle and Transfermarkt spell clubs differently ("Real Madrid CF" v
+    "Real Madrid"). For the seasons both have, line up fixtures played on
+    the same day and see which of our names each Kaggle name keeps
+    meeting. Returns {kaggle name: our name}.
     """
 
-    matches = read_kaggle(kaggle_path, CHECK_SEASONS)
+    by_day = {}
+
+    for row in conn.execute(
+        "SELECT m.kickoff, h.name AS home, a.name AS away FROM matches m "
+        "JOIN teams h ON h.id = m.home_team_id "
+        "JOIN teams a ON a.id = m.away_team_id"
+    ):
+        by_day.setdefault(row["kickoff"][:10], []).append(
+            (row["home"], row["away"])
+        )
+
+    votes = {}
+
+    for match in matches:
+
+        day = date.fromisoformat(match["date"])
+
+        for shift in (-1, 0, 1):
+            other = (day.toordinal() + shift)
+            for home, away in by_day.get(
+                date.fromordinal(other).isoformat(), []
+            ):
+                for theirs, ours in (
+                    (match["home"], home), (match["away"], away)
+                ):
+                    key = (theirs, ours)
+                    votes[key] = votes.get(key, 0) + 1
+
+    best = {}
+
+    for (theirs, ours), count in votes.items():
+        if count > best.get(theirs, (None, 0))[1]:
+            best[theirs] = (ours, count)
+
+    # A real pairing meets dozens of times a season; chance pairings
+    # on a busy day only a few times.
+    return {
+        theirs: ours
+        for theirs, (ours, count) in best.items()
+        if count >= 10
+    }
+
+
+def rename(matches, names):
+
+    for match in matches:
+        match["home"] = names.get(match["home"], match["home"])
+        match["away"] = names.get(match["away"], match["away"])
+
+    return matches
+
+
+def check_positions(conn, kaggle_path, league=LEAGUE_NAME):
+    """
+    Compare Kaggle's X/Y spots with Transfermarkt's named positions for
+    the seasons both have. Returns which way Kaggle's X runs and the
+    club names learned from shared fixtures, and prints how well they
+    agree. Raises CheckFailed if they don't agree enough.
+    """
+
+    # The last Kaggle season also helps learn names: Transfermarkt has
+    # its fixtures, just not its lineups.
+    matches = read_kaggle(
+        kaggle_path, (LAST_SEASON,) + CHECK_SEASONS, league
+    )
+    names = learn_team_names(conn, matches)
+    rename(matches, names)
 
     low_x_left = 0      # left player has the lower X
     low_x_right = 0     # right player has the lower X
@@ -450,7 +517,7 @@ def check_positions(conn, kaggle_path):
             "Nothing was changed."
         )
 
-    return left_is_low_x
+    return left_is_low_x, names
 
 
 # ---------------------------------------------------------------------------
@@ -540,7 +607,8 @@ def team_id_for(conn, name):
     return conn.execute("INSERT INTO teams (name) VALUES (?)", (name,)).lastrowid
 
 
-def add_seasons(conn, kaggle_path, left_is_low_x):
+def add_seasons(conn, kaggle_path, left_is_low_x, names=None,
+                league=LEAGUE_NAME, competition="Premier League"):
     """
     Add 2008/09 to 2011/12 as new matches, and fill in the missing
     lineups of 2012/13 (Transfermarkt has those matches but no lineups).
@@ -555,8 +623,9 @@ def add_seasons(conn, kaggle_path, left_is_low_x):
     summary = {}
     unmatched = 0
 
-    matches = read_kaggle(
-        kaggle_path, range(FIRST_SEASON, LAST_SEASON + 1)
+    matches = rename(
+        read_kaggle(kaggle_path, range(FIRST_SEASON, LAST_SEASON + 1), league),
+        names or {}
     )
 
     for match in matches:
@@ -604,12 +673,13 @@ def add_seasons(conn, kaggle_path, left_is_low_x):
                 unmatched += 1
 
             match_id = conn.execute(
-                "INSERT INTO matches (season, round, kickoff, venue, "
-                "home_team_id, away_team_id, home_goals, away_goals, "
+                "INSERT INTO matches (competition, season, round, kickoff, "
+                "venue, home_team_id, away_team_id, home_goals, away_goals, "
                 "home_formation, away_formation, status, source, "
                 "lineup_status) "
-                "VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, 'FT', ?, ?)",
+                "VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, 'FT', ?, ?)",
                 (
+                    competition,
                     match["season"],
                     f"{match['stage']}. Matchday",
                     match["date"],
@@ -657,26 +727,32 @@ def add_seasons(conn, kaggle_path, left_is_low_x):
 
     conn.commit()
 
-    if new_teams:
+    if new_teams and competition == "Premier League":
         print("New clubs (add their colours to TEAM_COLOURS in app.py if "
               "missing): " + ", ".join(sorted(new_teams)))
 
     if unmatched:
-        print(f"{unmatched} matches from 2012/13 weren't found in "
+        print(f"{unmatched} matches from {LAST_SEASON}/{str(LAST_SEASON + 1)[-2:]} weren't found in "
               "Transfermarkt's fixture list and were added separately.")
 
     return summary
 
 
-def run(conn, kaggle_path, check_only=False):
-    """Check, then add. Used by both this script and import_transfermarkt."""
+def run(conn, kaggle_path, check_only=False, league=LEAGUE_NAME,
+        competition="Premier League"):
+    """
+    Check, then add. Used by this script, import_transfermarkt and
+    build_other_leagues.
+    """
 
-    left_is_low_x = check_positions(conn, kaggle_path)
+    left_is_low_x, names = check_positions(conn, kaggle_path, league)
 
     if check_only:
         return None
 
-    summary = add_seasons(conn, kaggle_path, left_is_low_x)
+    summary = add_seasons(
+        conn, kaggle_path, left_is_low_x, names, league, competition
+    )
 
     print(f"\n{'Season':<9}{'Matches':>8}{'Lineups':>9}   (from Kaggle)")
 
