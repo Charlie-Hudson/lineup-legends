@@ -2975,3 +2975,19 @@ input {
         font-size: 16px;
     }
 }
+
+/* Season dropdown on the single player page */
+.season-pick {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.season-pick .mode-select {
+    padding: 7px 10px;
+    font-size: 15px;
+    font-weight: 600;
+}

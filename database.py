@@ -199,14 +199,29 @@ def match_id_for(conn, source, external_id):
 # Reads used by the game
 # ---------------------------------------------------------------------------
 
-def count_playable(conn, team_names=None):
+def count_playable(conn, team_names=None, season=None):
 
-    sql, params = _playable_query("COUNT(*)", team_names)
+    sql, params = _playable_query("COUNT(*)", team_names, season)
 
     return conn.execute(sql, params).fetchone()[0]
 
 
-def _playable_query(select, team_names):
+def playable_seasons(conn):
+    """
+    Every season (start year, e.g. 2019 for 2019/20) that has at least
+    one match with full lineups, oldest first. Built from the data, so
+    seasons added later show up on their own.
+    """
+
+    rows = conn.execute(
+        "SELECT DISTINCT season FROM matches "
+        "WHERE lineup_status = 'complete' ORDER BY season"
+    ).fetchall()
+
+    return [row[0] for row in rows]
+
+
+def _playable_query(select, team_names, season=None):
 
     sql = (
         f"SELECT {select} FROM matches m "
@@ -222,25 +237,31 @@ def _playable_query(select, team_names):
         sql += f" AND h.name IN ({marks}) AND a.name IN ({marks})"
         params = list(team_names) + list(team_names)
 
+    if season is not None:
+        sql += " AND m.season = ?"
+        params.append(season)
+
     return sql, params
 
 
-def random_match(conn, team_names=None):
+def random_match(conn, team_names=None, season=None):
     """
     Pick a random match with full lineups.
 
     team_names limits it to matches where both sides are in the list
-    (Big Six mode). Returns None if nothing qualifies.
+    (Big Six mode). season (start year) limits it to one season.
+    Returns None if nothing qualifies.
     """
 
-    total = count_playable(conn, team_names)
+    total = count_playable(conn, team_names, season)
 
     if total == 0:
         return None
 
     sql, params = _playable_query(
         "m.*, h.name AS home_team, a.name AS away_team",
-        team_names
+        team_names,
+        season
     )
 
     sql += " ORDER BY m.id LIMIT 1 OFFSET ?"
