@@ -33,7 +33,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.jinja_env.add_extension("jinja2.ext.do")
 
 # Bump to make browsers fetch the new stylesheet after a change
-ASSET_VERSION = "15"
+ASSET_VERSION = "16"
 
 
 # The site's public address, used in link previews, the sitemap and the
@@ -655,6 +655,12 @@ def get_daily_match(day):
     return match
 
 
+# Pads formation lines in the share text, per missing square: an en space
+# and a thin space, about half a square in most chat apps. Stripped for the
+# on-page copy, which is centred by CSS.
+SHARE_PAD = "\u2002\u2009"
+
+
 def share_square(name, found_players, hinted_players):
     """🟩 found unaided, 🟨 found after a hint, ⬛ not found."""
 
@@ -683,20 +689,37 @@ def daily_share_text(match, daily, found_players, streak=0, hints_used=0):
         ),
     ]
 
-    # One row of squares per team, goalkeeper first, no names so it
-    # doesn't spoil the answer
-    for team in match["teams"]:
+    # Each team in its formation, like the pitch: the home team's
+    # goalkeeper at the top, the away team's at the bottom, attackers
+    # meeting in the middle. No names, so it doesn't spoil the answer.
+    teams = []
+
+    for side, team in enumerate(match["teams"]):
 
         rows = build_rows(team)
 
-        # Yellow: found, but only after a hint
-        squares = "".join(
-            share_square(player["name"], found_players, hinted_players)
-            for row in reversed(rows)
-            for player in row
-        )
+        # build_rows lists attackers first and the goalkeeper last
+        if side == 0:
+            rows = list(reversed(rows))
 
-        lines.append(squares)
+        teams.append([
+            [
+                share_square(player["name"], found_players, hinted_players)
+                for player in row
+            ]
+            for row in rows
+        ])
+
+    widest = max(len(row) for team in teams for row in team)
+
+    for side, team in enumerate(teams):
+
+        if side:
+            lines.append("")
+
+        for row in team:
+            # Centre each line so it keeps its shape when pasted into a chat
+            lines.append(SHARE_PAD * (widest - len(row)) + "".join(row))
 
     if streak >= 2:
         lines.append(f"🔥 {streak} day streak")
