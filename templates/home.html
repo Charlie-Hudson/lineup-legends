@@ -52,26 +52,16 @@
     <a class="challenge-banner" href="/friends">⚔️ {% if incoming.challenges == 1 %}A friend{% else %}{{ incoming.challenges }} friends{% endif %} challenged you. Play →</a>
     {% endif %}
 
-    <div class="mode-grid">
-        <a class="card mode-tile" href="/play/random">
-            <span class="icon">🎲</span>
-            <span class="name display">Random Match</span>
-            <span class="desc">Any fixture from 2013/14 to 2025/26</span>
+    <div class="mode-grid two">
+        <a class="card mode-tile" href="/solo">
+            <span class="icon">🎯</span>
+            <span class="name display">Single player</span>
+            <span class="desc">Random matches or the Big Six, as many as you like</span>
         </a>
-        <a class="card mode-tile" href="/play/bigsix">
-            <span class="icon">🔥</span>
-            <span class="name display">Big Six</span>
-            <span class="desc">Arsenal, Chelsea, Liverpool, City, United and Spurs only</span>
-        </a>
-        <a class="card mode-tile" href="/h2h/new">
-            <span class="icon">⚔️</span>
-            <span class="name display">Head to Head</span>
-            <span class="desc">Two players, one screen, 3 lives each</span>
-        </a>
-        <a class="card mode-tile" href="/online">
-            <span class="icon">🌍</span>
-            <span class="name display">Play Online</span>
-            <span class="desc">Challenge a friend anywhere, on their own phone</span>
+        <a class="card mode-tile" href="/multiplayer">
+            <span class="icon">👥</span>
+            <span class="name display">Multiplayer</span>
+            <span class="desc">Head to head or co-op with a friend</span>
         </a>
     </div>
 
@@ -83,10 +73,10 @@
 <div class="overlay" id="signup-popup" hidden>
     <div class="card end-card signup-card" role="dialog" aria-modal="true" aria-labelledby="signup-title">
         <button class="close-x" type="button" data-later aria-label="Close">×</button>
-        <div class="kicker">New · Play online</div>
+        <div class="kicker">New · Multiplayer</div>
         <h2 class="display" id="signup-title">Make a free account</h2>
         <ul class="perks">
-            <li><span>⚔️</span>Challenge friends to head to head on their own phones, wherever they are</li>
+            <li><span>⚔️</span>Play friends head to head or team up in co-op, each on your own phone</li>
             <li><span>🔗</span>Send a code or link and you're playing in seconds</li>
             <li><span>🔁</span>One tap rematches, and your games in progress kept in one place</li>
             <li><span>⚡</span>Free, takes 30 seconds, and forgotten passwords can be reset by email</li>

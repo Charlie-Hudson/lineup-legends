@@ -9,7 +9,7 @@
 <div class="app">
 
     {% call topbar("/") %}
-        <a class="btn btn-sm btn-ghost" href="/online">🌍<span class="label-long"> Play online</span></a>
+        <a class="btn btn-sm btn-ghost" href="/online">🌍<span class="label-long"> Online games</span></a>
     {% endcall %}
 
     <div class="card panel narrow" style="margin: auto;">
@@ -18,7 +18,7 @@
         <h1 class="display">Game cancelled</h1>
         <a class="btn btn-primary btn-lg" href="/online">Back</a>
         {% else %}
-        <div class="kicker" style="text-align: center;">Head to Head · {{ mode_label }}</div>
+        <div class="kicker" style="text-align: center;">{{ kind_label }} · {{ mode_label }}</div>
         {% if challenged %}
         <h1 class="display">Challenge sent to {{ challenged }}</h1>
         <p class="lead">They'll see it on their home page and friends page. The game starts as soon as they tap Play.</p>
@@ -29,7 +29,7 @@
         {% else %}
         <h1 class="display">Send this to a friend</h1>
         <div class="game-code display" aria-label="Game code">{{ code }}</div>
-        <p class="lead">They log in, tap <strong>Play online</strong> and enter the code, or just open the link.</p>
+        <p class="lead">They log in, tap <strong>Multiplayer</strong> then <strong>Online</strong> and enter the code, or just open the link.</p>
 
         <button class="btn btn-primary btn-lg" type="button" id="share" data-link="{{ link }}">📤 Share invite link</button>
         <div class="muted small center" id="share-note">{{ link }}</div>
@@ -54,7 +54,7 @@
     var button = document.getElementById("share");
     var note = document.getElementById("share-note");
     var link = button ? button.dataset.link : "";
-    var text = "Think you know your lineups? Play me head to head on Lineup Legends. Code {{ code }}";
+    var text = {{ ("Think you know your lineups? Team up with me on Lineup Legends. Code " ~ code) | tojson if kind == "coop" else ("Think you know your lineups? Play me head to head on Lineup Legends. Code " ~ code) | tojson }};
 
     if (button) button.addEventListener("click", function () {
         if (navigator.share) {

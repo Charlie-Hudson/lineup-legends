@@ -1650,12 +1650,14 @@ input {
 
 .challenge-form {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     align-items: center;
 }
 
 .mode-select {
-    padding: 7px 8px;
+    min-width: 0;
+    padding: 7px 4px;
     border-radius: 8px;
     border: 1px solid var(--line);
     background: var(--surface-2);
@@ -2006,4 +2008,93 @@ input {
     .stats.five .stat-label {
         font-size: 10px;
     }
+
+.mode-pick.two {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+/* Home: Daily first, then Single player and Play online side by side */
+.mode-grid.two {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+/* Multiplayer chooser: tiles stacked, icon beside the text */
+.mode-grid.one-col {
+    grid-template-columns: 1fr;
+    text-align: left;
+}
+
+.mode-grid.one-col .mode-tile {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+    align-items: center;
+    text-align: left;
+}
+
+.mode-grid.one-col .mode-tile .icon {
+    grid-row: span 2;
+}
+
+.mode-grid.one-col .mode-tile .desc {
+    display: block;
+}
+
+/* Online lobby: head to head or co-op */
+.kind-pick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+}
+
+.kind-pick input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.kind-pick label {
+    text-align: center;
+    white-space: nowrap;
+    padding: 8px 6px;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    color: var(--muted);
+}
+
+.kind-pick input:checked + label {
+    background: var(--brand);
+    color: #0b1a10;
+}
+
+.kind-pick input:focus-visible + label {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.lobby-create {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.lobby-create .rules-coop,
+.lobby-create:has(#kind-coop:checked) .rules-h2h {
+    display: none;
+}
+
+.lobby-create:has(#kind-coop:checked) .rules-coop {
+    display: grid;
+}
+
+/* Co-op page: the live parts are refreshed in place, without a box of their own */
+#live-top,
+#live-bottom {
+    display: contents;
 }

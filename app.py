@@ -942,6 +942,18 @@ def title_screen():
     )
 
 
+@app.route("/solo")
+def single_player():
+
+    return render_template("solo.html")
+
+
+@app.route("/multiplayer")
+def multiplayer():
+
+    return render_template("multiplayer.html")
+
+
 @app.route("/about")
 def about():
 
@@ -982,6 +994,8 @@ SITEMAP_PAGES = [
     ("/", "daily", "1.0"),
     ("/daily/history", "daily", "0.8"),
     ("/leaderboard", "daily", "0.6"),
+    ("/solo", "monthly", "0.7"),
+    ("/multiplayer", "monthly", "0.7"),
     ("/h2h/new", "monthly", "0.7"),
     ("/about", "monthly", "0.5"),
     ("/privacy", "yearly", "0.2"),

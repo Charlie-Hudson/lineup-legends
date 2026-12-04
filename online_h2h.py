@@ -5,6 +5,9 @@ the only difference is where the game lives. Instead of the session
 cookie, the game is stored in the database (online_store.py) so both
 players see it. Browsers check for changes about once a second.
 
+Two kinds of game share all of this: head to head (take turns, lives)
+and co-op (coop.py: both guess at once against a shared 10 minute clock).
+
 Flow:
   1. A player picks a match on /online and gets a 5 letter code and link
   2. They send it to a friend, who opens it and taps Join
@@ -21,6 +24,7 @@ from flask import redirect
 from flask import render_template
 from flask import request
 
+import coop
 import head_to_head as rules
 import online_store
 
@@ -28,6 +32,24 @@ from accounts import login_required
 
 
 bp = Blueprint("online_h2h", __name__)
+
+# Online games are always head to head against another player, so the
+# single-player Daily Challenge isn't offered here
+ONLINE_MODES = {key: label for key, label in rules.H2H_MODES.items() if key != "daily"}
+
+# Kind of online game -> label
+KINDS = {"h2h": "Head to Head", "coop": "Co-op"}
+
+
+def kind_of(state):
+    """Games made before co-op existed have no kind: they're head to head."""
+
+    return state.get("kind", "h2h")
+
+
+def _clean_kind(kind):
+
+    return kind if kind in KINDS else "h2h"
 
 # How often browsers check for the other player's move
 POLL_SECONDS = 1.5
@@ -49,7 +71,7 @@ def init_online_h2h(app, get_display_name, build_rows):
     app.register_blueprint(bp)
 
 
-def _new_state(mode, host, guest=None):
+def _new_state(mode, host, guest=None, kind="h2h"):
     """A fresh game, or None if no match could be loaded."""
 
     match = rules._new_match(mode)
@@ -60,6 +82,7 @@ def _new_state(mode, host, guest=None):
     players = [host] + ([guest] if guest else [])
 
     return {
+        "kind": kind,
         "mode": mode,
         "match": match,
         "players": [
@@ -120,10 +143,25 @@ def _change(code, change):
     return online_store.get_game(code)
 
 
+def _start(state):
+    """The second player is in: start the clocks."""
+
+    state["turn_started"] = time.time()
+
+    if kind_of(state) == "coop":
+        coop.start_clock(state)
+
+
 def _expire_clock(game):
     """Time ran out with nobody submitting (e.g. the player left)."""
 
     state = game["state"]
+
+    if kind_of(state) == "coop":
+        if game["status"] == "playing" and not state["game_over"] and coop.expired(state):
+            coop.finish_on_time(state)
+            return {}
+        return None
 
     if game["status"] == "playing" and not state["game_over"] and rules._turn_expired(state):
         rules.apply_timeout(state)
@@ -150,11 +188,9 @@ def lobby():
 def create():
 
     mode = request.form.get("mode", "random")
+    kind = request.form.get("kind", "h2h")
 
-    if mode not in rules.H2H_MODES:
-        mode = "random"
-
-    code = new_waiting_game(mode, g.user)
+    code = new_waiting_game(mode, g.user, kind)
 
     if code is None:
         return redirect("/online?error=Couldn't load a match right now. Please try again.")
@@ -162,13 +198,13 @@ def create():
     return redirect(f"/online/{code}")
 
 
-def new_waiting_game(mode, host):
-    """Make a game waiting for an opponent. Returns its code, or None."""
+def new_waiting_game(mode, host, kind="h2h"):
+    """Make a game waiting for a second player. Returns its code, or None."""
 
-    if mode not in rules.H2H_MODES:
+    if mode not in ONLINE_MODES:
         mode = "random"
 
-    state = _new_state(mode, host)
+    state = _new_state(mode, host, kind=_clean_kind(kind))
 
     if state is None:
         return None
@@ -223,7 +259,7 @@ def join(code):
                 "found": [],
             })
             # The clock starts now, not when the game was made
-            state["turn_started"] = time.time()
+            _start(state)
             return {"guest_id": g.user["id"], "status": "playing"}
 
         _change(code, take_seat)
@@ -235,6 +271,8 @@ def join(code):
         code=code,
         host=game["state"]["players"][0]["name"],
         mode_label=rules.H2H_MODES.get(game["state"]["mode"], ""),
+        kind=kind_of(game["state"]),
+        kind_label=KINDS[kind_of(game["state"])],
     )
 
 
@@ -264,6 +302,8 @@ def play(code):
         "state": state,
         "me": me,
         "mode_label": rules.H2H_MODES.get(state["mode"], state["mode"]),
+        "kind": kind_of(state),
+        "kind_label": KINDS[kind_of(state)],
         "poll_seconds": POLL_SECONDS,
     }
 
@@ -273,6 +313,17 @@ def play(code):
         return render_template(
             "online_wait.html",
             challenged=challenged["username"] if challenged else None,
+            **common,
+        )
+
+    if kind_of(state) == "coop":
+        return render_template(
+            "online_coop.html",
+            match=state["match"],
+            get_display_name=_get_display_name,
+            build_rows=_build_rows,
+            seconds_left=int(round(coop.seconds_left(state))),
+            total_starters=coop.total_starters(state),
             **common,
         )
 
@@ -311,6 +362,10 @@ def guess(code):
 
     code = code.upper()
     text = request.form.get("guess", "").strip()[:60]
+    game = online_store.get_game(code)
+
+    if game is not None and kind_of(game["state"]) == "coop":
+        return _coop_guess(code, text)
 
     def make_guess(game):
         me = _my_index(game)
@@ -325,6 +380,34 @@ def guess(code):
     return redirect(f"/online/{code}")
 
 
+def _coop_guess(code, text):
+    """Either player, any time. The page sends these in the background
+    (auto=1 while typing) and gets JSON back, so the keyboard stays open."""
+
+    auto = request.form.get("auto") == "1"
+    outcome = {"changed": False, "message": ""}
+
+    def make_guess(game):
+        me = _my_index(game)
+        if game["status"] != "playing" or me is None:
+            return None
+        changed, message = coop.apply_guess(game["state"], me, text, auto=auto)
+        outcome["message"] = message
+        outcome["changed"] = changed
+        return {} if changed else None
+
+    game = _change(code, make_guess)
+
+    if request.form.get("ajax") != "1":
+        return redirect(f"/online/{code}")
+
+    return jsonify({
+        "accepted": outcome["changed"] and text != "",
+        "message": outcome["message"],
+        "version": game["version"] if game else None,
+    })
+
+
 @bp.route("/online/<code>/timeout", methods=["POST"])
 @login_required
 def timeout(code):
@@ -336,6 +419,11 @@ def timeout(code):
         state = game["state"]
         if game["status"] != "playing" or _my_index(game) is None:
             return None
+        if kind_of(state) == "coop":
+            if state["game_over"] or not coop.expired(state, soft=True):
+                return None
+            coop.finish_on_time(state)
+            return {}
         if state["game_over"] or not rules._turn_expired_soft(state):
             return None
         rules.apply_timeout(state)
@@ -362,6 +450,13 @@ def leave(code):
             state["game_over"] = True
             return {}
         state["game_over"] = True
+        if kind_of(state) == "coop":
+            found = len(state["found_by"])
+            state["last_result"] = (
+                f"🏁 {state['players'][me]['name']} ended the game. "
+                f"You found {found}/{coop.total_starters(state)} together."
+            )
+            return {}
         state["winner"] = 1 - me
         state["last_result"] = f"🏳️ {state['players'][me]['name']} gave up."
         return {}
@@ -395,7 +490,7 @@ def rematch(code):
     if not first or not second:
         return redirect("/online?error=Your opponent's account no longer exists.")
 
-    state = _new_state(game["state"]["mode"], second, first)
+    state = _new_state(game["state"]["mode"], second, first, kind=kind_of(game["state"]))
 
     if state is None:
         return redirect(f"/online/{code}")
@@ -418,7 +513,7 @@ def rematch(code):
 
     # Start the new game straight away with both players
     def start(new_game):
-        new_game["state"]["turn_started"] = time.time()
+        _start(new_game["state"])
         return {"guest_id": first["id"], "status": "playing"}
 
     _change(new_code, start)
