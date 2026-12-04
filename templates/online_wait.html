@@ -18,7 +18,7 @@
         <h1 class="display">Game cancelled</h1>
         <a class="btn btn-primary btn-lg" href="/online">Back</a>
         {% else %}
-        <div class="kicker" style="text-align: center;">{{ kind_label }} · {{ mode_label }}</div>
+        <div class="kicker" style="text-align: center;">{{ kind_label }} · {{ mode_label }} · {{ timing }}</div>
         {% if challenged %}
         <h1 class="display">Challenge sent to {{ challenged }}</h1>
         <p class="lead">They'll see it on their home page and friends page. The game starts as soon as they tap Play.</p>

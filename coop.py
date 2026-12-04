@@ -1,7 +1,9 @@
 """Online co-op: two players team up to find every starter together.
 
 Both players guess at the same time from their own phones against one
-shared clock (COOP_SECONDS for the whole game). There are no lives and no
+shared clock for the whole game. The host picks its length (GAME_LENGTHS),
+or Unlimited: then there's no game clock, but the game ends if nobody
+makes a guess for IDLE_SECONDS (24 hours). There are no lives and no
 turns: a correct name counts for the team and is marked with the colour of
 whoever found it. Wrong guesses only show to the player who made them.
 
@@ -16,24 +18,56 @@ import head_to_head as rules
 
 COOP_SECONDS = 10 * 60
 
+# Unlimited games end after this long with no guess from either player
+IDLE_SECONDS = 24 * 3600
+
 # Small allowance for page load / network lag
 GRACE_SECONDS = 2
 
 
-def start_clock(state):
-    """Called when the second player joins: the 10 minutes start now."""
+def game_seconds(state):
+    """The game's length in seconds, or None for unlimited."""
 
-    state["ends_at"] = time.time() + COOP_SECONDS
+    if "game_seconds" in state:
+        return state["game_seconds"]
+
+    # Games made before lengths could be picked
+    return COOP_SECONDS
+
+
+def unlimited(state):
+
+    return game_seconds(state) is None
+
+
+def start_clock(state):
+    """Called when the second player joins: the clock starts now."""
+
+    now = time.time()
+    state["last_guess_at"] = now
+
+    if not unlimited(state):
+        state["ends_at"] = now + game_seconds(state)
+
+
+def _deadline(state):
+
+    if unlimited(state):
+        last = state.get("last_guess_at")
+        return None if last is None else last + IDLE_SECONDS
+
+    return state.get("ends_at")
 
 
 def seconds_left(state):
+    """Game time left, or for unlimited games, time left to make a guess."""
 
-    ends_at = state.get("ends_at")
+    deadline = _deadline(state)
 
-    if ends_at is None:
-        return COOP_SECONDS
+    if deadline is None:
+        return game_seconds(state) or IDLE_SECONDS
 
-    return max(0, ends_at - time.time())
+    return max(0, deadline - time.time())
 
 
 def total_starters(state):
@@ -44,20 +78,29 @@ def total_starters(state):
 def expired(state, soft=False):
     """soft: the browser's own time-up signal, allowing a second of drift."""
 
-    if state.get("ends_at") is None:
+    deadline = _deadline(state)
+
+    if deadline is None:
         return False
 
     if soft:
         return seconds_left(state) <= 1
 
-    return time.time() > state["ends_at"] + GRACE_SECONDS
+    return time.time() > deadline + GRACE_SECONDS
 
 
 def finish_on_time(state):
 
     found = len(state["found_by"])
     state["game_over"] = True
-    state["last_result"] = f"⏰ Time's up! You found {found}/{total_starters(state)} together."
+
+    if unlimited(state):
+        state["last_result"] = (
+            f"⏰ Nobody guessed for 24 hours, so the game ended. "
+            f"You found {found}/{total_starters(state)} together."
+        )
+    else:
+        state["last_result"] = f"⏰ Time's up! You found {found}/{total_starters(state)} together."
 
 
 def _clock_text(seconds):
@@ -92,9 +135,14 @@ def apply_guess(state, player_index, guess, auto=False):
     matches = rules._find_players(match, guess, "players")
     unfound = [name for name in matches if name not in state["found_by"]]
 
+    if not auto:
+        # Any real guess keeps an unlimited game going for another 24 hours
+        state["last_guess_at"] = time.time()
+
     if len(unfound) == 1:
 
         starter = unfound[0]
+        state["last_guess_at"] = time.time()
         state["found_by"][starter] = player_index
         player["found"].append(starter)
         state["last_found"] = starter
@@ -102,26 +150,33 @@ def apply_guess(state, player_index, guess, auto=False):
 
         if len(state["found_by"]) >= total_starters(state):
             state["game_over"] = True
-            state["last_result"] = (
-                f"🎉 All {total_starters(state)} found with "
-                f"{_clock_text(seconds_left(state))} to spare!"
-            )
+            if unlimited(state):
+                state["last_result"] = f"🎉 All {total_starters(state)} found!"
+            else:
+                state["last_result"] = (
+                    f"🎉 All {total_starters(state)} found with "
+                    f"{_clock_text(seconds_left(state))} to spare!"
+                )
 
         return True, state["last_result"]
 
     if auto:
         return False, ""
 
+    # From here the guess didn't find anyone. In unlimited games it still
+    # counts as activity, so save it (changed) to restart the 24 hours.
+    keep_alive = unlimited(state)
+
     if matches and not unfound:
         finder = state["players"][state["found_by"][matches[0]]]["name"]
-        return False, f"⚠ {matches[0]} is already found (by {finder})."
+        return keep_alive, f"⚠ {matches[0]} is already found (by {finder})."
 
     if len(unfound) > 1:
-        return False, "🤔 More than one player matches that. Try their full name."
+        return keep_alive, "🤔 More than one player matches that. Try their full name."
 
     bench_matches = rules._find_players(match, guess, "substitutes")
 
     if bench_matches:
-        return False, f"🟡 {bench_matches[0]} was on the bench."
+        return keep_alive, f"🟡 {bench_matches[0]} was on the bench."
 
-    return False, f"❌ \"{guess}\" didn't start."
+    return keep_alive, f"❌ \"{guess}\" didn't start."

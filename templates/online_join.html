@@ -15,10 +15,10 @@
         <div class="kicker" style="text-align: center;">{{ kind_label }} · {{ mode_label }}</div>
         {% if kind == "coop" %}
         <h1 class="display">🤝 {{ host }} wants to team up</h1>
-        <p class="lead">Find all 22 starters together in 10 minutes. You both guess at the same time from your own phones.</p>
+        <p class="lead">Find all 22 starters together, both guessing at the same time from your own phones. {% if timing == "No time limit" %}No time limit, but the game ends if neither of you guesses for {{ idle_hours }} hours.{% else %}{{ timing }} on one shared clock.{% endif %}</p>
         {% else %}
         <h1 class="display">⚔️ {{ host }} challenges you</h1>
-        <p class="lead">Take turns naming starters. 60 seconds a guess, 3 lives each. {{ host }} goes first.</p>
+        <p class="lead">Take turns naming starters. {{ timing }}, 3 lives each. {{ host }} goes first.</p>
         {% endif %}
         <button class="btn btn-primary btn-lg" type="submit">Join the game</button>
         <a class="btn" href="/online">Not now</a>

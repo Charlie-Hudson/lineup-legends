@@ -17,7 +17,12 @@ from flask import request
 import online_store
 
 from accounts import login_required
+from online_h2h import DEFAULT_LENGTH
+from online_h2h import DEFAULT_TURN
+from online_h2h import GAME_LENGTHS
 from online_h2h import KINDS
+from online_h2h import TURN_TIMES
+from online_h2h import duration_label
 from online_h2h import ONLINE_MODES
 from online_h2h import new_waiting_game
 
@@ -96,6 +101,10 @@ def friends_page():
         challenges_out={c["to_id"]: c for c in challenges if c["from_id"] == me},
         modes=ONLINE_MODES,
         kinds=KINDS,
+        turn_times=[(seconds, duration_label(seconds, short=True)) for seconds in TURN_TIMES],
+        game_lengths=[(seconds, duration_label(seconds, short=True)) for seconds in GAME_LENGTHS],
+        default_turn=DEFAULT_TURN,
+        default_length=DEFAULT_LENGTH,
         note=request.args.get("note", ""),
         error=request.args.get("error", ""),
     )
@@ -199,8 +208,9 @@ def _challenge(other):
         if challenge["from_id"] == me and challenge["to_id"] == other["id"]:
             return redirect(f"/online/{challenge['game_code']}")
 
-    code = new_waiting_game(request.form.get("mode", "random"), g.user,
-                            request.form.get("kind", "h2h"))
+    kind = request.form.get("kind", "h2h")
+    timing = request.form.get("length" if kind == "coop" else "turn")
+    code = new_waiting_game(request.form.get("mode", "random"), g.user, kind, timing)
 
     if code is None:
         return _back(error="Couldn't load a match right now. Please try again.")

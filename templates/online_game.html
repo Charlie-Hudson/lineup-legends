@@ -34,7 +34,7 @@
                 <div class="turn display">Full time</div>
             {% else %}
                 <div class="turn display p{{ state.turn }}">{% if my_turn %}Your turn{% else %}{{ state.players[state.turn].name }}'s turn{% endif %}</div>
-                <div class="timer" id="timer">{{ seconds_left }}s</div>
+                <div class="timer" id="timer">{{ clock_text(seconds_left) }}</div>
             {% endif %}
         </div>
         {% endif %}
@@ -114,6 +114,13 @@
 {% else %}
 <script>
 (function () {
+    // 45s, 4:59, or 11:59:59 for long turns
+    function clockText(s) {
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        if (s < 60) return s + "s";
+        if (s < 3600) return Math.floor(s / 60) + ":" + pad(s % 60);
+        return Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60);
+    }
     var left = {{ seconds_left }};
     var el = document.getElementById("timer");
     var deadline = Date.now() + left * 1000;
@@ -121,7 +128,7 @@
 
     function tick() {
         left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-        el.textContent = left + "s";
+        el.textContent = clockText(left);
         el.classList.toggle("low", left <= 10);
         if (left <= 0) {
             if (myTurn) document.getElementById("timeout-form").submit();
