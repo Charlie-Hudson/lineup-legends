@@ -20,7 +20,10 @@
         </div>
     </a>
 
-    <div class="home-links"><a href="/daily/history">📅 Past challenges and your stats</a></div>
+    <div class="home-links">
+        <a href="/daily/history">📅 Past challenges and your stats</a>
+        <span id="install-wrap" hidden> · <a href="#" id="install-app">📲 Get the app</a></span>
+    </div>
 
     <div class="mode-grid">
         <a class="card mode-tile" href="/play/random">
@@ -71,6 +74,35 @@
             document.getElementById("daily-cta").textContent = "See your result →";
         }
     } catch (error) {}
+
+    // "Get the app" link: one tap install on Android and desktop Chrome/Edge,
+    // instructions on iPhone/iPad. Hidden once running as the installed app.
+    var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    var wrap = document.getElementById("install-wrap");
+    var link = document.getElementById("install-app");
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var installPrompt = null;
+
+    if (standalone) return;
+
+    window.addEventListener("beforeinstallprompt", function (event) {
+        event.preventDefault();
+        installPrompt = event;
+        wrap.hidden = false;
+    });
+    window.addEventListener("appinstalled", function () { wrap.hidden = true; });
+    if (isIOS) wrap.hidden = false;
+
+    link.addEventListener("click", function (event) {
+        event.preventDefault();
+        if (installPrompt) {
+            installPrompt.prompt();
+            installPrompt.userChoice.then(function () { installPrompt = null; wrap.hidden = true; });
+        } else if (isIOS) {
+            link.textContent = "Tap Share ⬆️ then \"Add to Home Screen\"";
+        }
+    });
 })();
 </script>
 {% endblock %}

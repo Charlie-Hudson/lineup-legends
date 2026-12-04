@@ -68,6 +68,9 @@ input {
     padding: clamp(8px, 1.6vh, 18px) var(--gutter) clamp(8px, 1.6vh, 18px);
     padding-left: max(var(--gutter), env(safe-area-inset-left));
     padding-right: max(var(--gutter), env(safe-area-inset-right));
+    /* Keep clear of the notch and home bar when installed as an app */
+    padding-top: max(clamp(8px, 1.6vh, 18px), env(safe-area-inset-top));
+    padding-bottom: max(clamp(8px, 1.6vh, 18px), env(safe-area-inset-bottom));
     max-width: 1500px;
     margin: 0 auto;
 }
