@@ -4,6 +4,9 @@ Build the Lineup Legends match database from transfermarkt-datasets.
     python scripts/import_transfermarkt.py                  # download and build
     python scripts/import_transfermarkt.py --data-dir dl    # reuse files already in dl/
     python scripts/import_transfermarkt.py --db other.db    # write somewhere else
+    python scripts/import_transfermarkt.py --kaggle database.sqlite
+        # also add 2008/09 to 2012/13 from the Kaggle European Soccer
+        # Database (see scripts/import_kaggle.py)
     python scripts/import_transfermarkt.py --nationalities-only
         # only add players' nationalities (for hints) to the existing
         # database; matches and lineups are left exactly as they are
@@ -35,8 +38,10 @@ sys.path.insert(
     0,
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 )
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import database  # noqa: E402
+import import_kaggle  # noqa: E402
 
 # Some antivirus tools (e.g. Norton) re-sign HTTPS traffic with their own
 # certificate. truststore makes Python trust the Windows/macOS certificate
@@ -256,15 +261,16 @@ def read_csv(path):
         yield from csv.DictReader(handle)
 
 
-def build(conn, data_dir):
+def build(conn, data_dir, competition_id=PREMIER_LEAGUE,
+          competition="Premier League", team_names=TEAM_NAMES):
 
     games = [
         row for row in read_csv(os.path.join(data_dir, "games.csv.gz"))
-        if row["competition_id"] == PREMIER_LEAGUE
+        if row["competition_id"] == competition_id
     ]
 
     def team_name(name):
-        return TEAM_NAMES.get(name, name)
+        return team_names.get(name, name)
 
     # Stable order, so ids come out the same on every rebuild
     games.sort(key=lambda g: (g["date"], team_name(g["home_club_name"])))
@@ -312,11 +318,12 @@ def build(conn, data_dir):
         has_lineups = all(len(s[2]) == 11 for s in sides)
 
         match_id = conn.execute(
-            "INSERT INTO matches (season, round, kickoff, venue, "
-            "home_team_id, away_team_id, home_goals, away_goals, "
+            "INSERT INTO matches (competition, season, round, kickoff, "
+            "venue, home_team_id, away_team_id, home_goals, away_goals, "
             "home_formation, away_formation, status, source, lineup_status) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'FT', ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'FT', ?, ?)",
             (
+                competition,
                 int(game["season"]),
                 game["round"],
                 game["date"],
@@ -453,6 +460,11 @@ def main():
         help="folder for the downloaded CSV files (default: a temp folder)"
     )
     parser.add_argument(
+        "--kaggle",
+        help="Kaggle European Soccer Database file (database.sqlite), "
+             "to add 2008/09 to 2012/13"
+    )
+    parser.add_argument(
         "--nationalities-only",
         action="store_true",
         help="only add nationalities to the existing database"
@@ -487,6 +499,19 @@ def main():
     database.init_db(conn)
 
     total, complete = build(conn, data_dir)
+
+    if args.kaggle:
+        try:
+            import_kaggle.run(conn, args.kaggle)
+        except import_kaggle.CheckFailed as error:
+            conn.close()
+            os.remove(building)
+            raise SystemExit(f"\n{error}")
+        total, complete = conn.execute(
+            "SELECT COUNT(*), SUM(lineup_status = 'complete') FROM matches"
+        ).fetchone()
+
+    import_kaggle.report_nationalities(conn, data_dir, args.kaggle)
 
     print_summary(conn)
     conn.execute("VACUUM")

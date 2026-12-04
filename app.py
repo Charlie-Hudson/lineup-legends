@@ -83,6 +83,10 @@ BIG_SIX = [
 TEAM_COLOURS = {
     "Arsenal": {"shirt": "#EF0107", "text": "#FFFFFF"},
     "Aston Villa": {"shirt": "#670E36", "text": "#FFFFFF"},
+    "Birmingham": {"shirt": "#1D3E8F", "text": "#FFFFFF"},
+    "Blackburn": {"shirt": "#009EE0", "text": "#FFFFFF"},
+    "Blackpool": {"shirt": "#F68712", "text": "#000000"},
+    "Bolton": {"shirt": "#FFFFFF", "text": "#000000"},
     "Bournemouth": {"shirt": "#DA291C", "text": "#FFFFFF"},
     "Brentford": {"shirt": "#D2001C", "text": "#FFFFFF"},
     "Brighton": {"shirt": "#0057B8", "text": "#FFFFFF"},
@@ -94,6 +98,7 @@ TEAM_COLOURS = {
     "Fulham": {"shirt": "#FFFFFF", "text": "#000000"},
     "Huddersfield": {"shirt": "#0E63AD", "text": "#FFFFFF"},
     "Hull City": {"shirt": "#F4A300", "text": "#000000"},
+    "Portsmouth": {"shirt": "#001489", "text": "#FFFFFF"},
     "QPR": {"shirt": "#1D5BA4", "text": "#FFFFFF"},
     "Reading": {"shirt": "#004494", "text": "#FFFFFF"},
     "Ipswich": {"shirt": "#0057B8", "text": "#FFFFFF"},
@@ -675,10 +680,11 @@ def build_match(match):
     teams = []
 
     # transfermarkt grids are built from each player's position that day,
-    # so they are right for every season. API-Football's are only right
-    # from 2022/23.
+    # and Kaggle's from each player's spot on the pitch (checked against
+    # Transfermarkt when imported), so they are right for every season.
+    # API-Football's are only right from 2022/23.
     grid_reliable = (
-        match.get("source") == "transfermarkt" or
+        match.get("source") in ("transfermarkt", "kaggle") or
         match["season"] >= FIRST_RELIABLE_GRID_SEASON
     )
 
