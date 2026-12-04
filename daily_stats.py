@@ -106,6 +106,27 @@ def sync_session_results():
         saved["days"] = (saved["days"] + [day])[-10:]
         changed = True
 
+    # Also keep the whole finished game on the account (which starters were
+    # found), so other devices can show it. Results saved before this was
+    # added are uploaded the next time this browser visits.
+    for day, entry in progress.items():
+
+        if not isinstance(entry, dict) or not entry.get("finished"):
+            continue
+        if day in saved.get("states", []) or entry.get("restored"):
+            continue
+        if entry.get("player") not in (None, user["id"]):
+            continue
+
+        try:
+            online_store.save_daily_state(user["id"], day, entry)
+        except Exception:
+            current_app.logger.exception("Couldn't save a finished daily")
+            return
+
+        saved["states"] = (saved.get("states", []) + [day])[-10:]
+        changed = True
+
     if changed or session.get("daily_saved") != saved:
         session["daily_saved"] = saved
 

@@ -82,10 +82,14 @@
                 {% if rank and rank[0] %}{% if stats.streak %} · {% endif %}🏆 #{{ rank[0] }} <span class="muted">of {{ rank[1] }}</span>{% endif %}
             </div>
             {% endif %}
+            {% if share_text %}
             <pre class="share-grid">{{ share_text | replace("\u2002", "") | replace("\u2009", "") }}</pre>
             <textarea id="share-text" hidden>{{ share_text }}</textarea>
+            {% else %}
+            <p class="muted small">You finished this one on another device. Share it from there.</p>
+            {% endif %}
             <div class="end-actions">
-                <button class="btn btn-primary btn-lg" type="button" id="share-btn">📋 Share result</button>
+                {% if share_text %}<button class="btn btn-primary btn-lg" type="button" id="share-btn">📋 Share result</button>{% endif %}
                 <button class="btn" type="button" data-close-overlay>See lineups</button>
                 <a class="btn" href="{{ leaderboard_link }}">🏆 Leaderboard</a>
                 <a class="btn" href="/daily/history">Stats</a>
@@ -291,6 +295,10 @@
         localStorage.setItem(key, JSON.stringify(saved));
     } catch (error) {
         // Private browsing can block storage; the game still works
+    }
+
+    if (!document.getElementById("share-text")) {
+        return;
     }
 
     var shareText = document.getElementById("share-text").value +

@@ -160,6 +160,7 @@ def delete_user(user_id):
         ))
         conn.execute(delete(user_emails).where(user_emails.c.user_id == user_id))
         conn.execute(delete(daily_results).where(daily_results.c.user_id == user_id))
+        conn.execute(delete(daily_progress).where(daily_progress.c.user_id == user_id))
         conn.execute(delete(user_tips).where(user_tips.c.user_id == user_id))
         conn.execute(delete(users).where(users.c.id == user_id))
 
@@ -714,3 +715,68 @@ def mark_tip_seen(user_id, tip):
         # Marked a moment ago from another tab
         if not has_seen_tip(user_id, tip):
             raise
+
+
+# ---------- daily progress on the account ----------
+#
+# The whole state of a player's daily challenge (guesses, starters found,
+# hints), so it follows them to any device they log in on. One row per
+# player per day. A finished state is never overwritten, so a second
+# device can't replay a daily and change the result.
+
+daily_progress = Table(
+    "daily_progress",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("day", String(10), nullable=False),
+    Column("state", Text, nullable=False),
+    Column("finished", Integer, nullable=False, default=0),
+    Column("updated_at", Float, nullable=False),
+    UniqueConstraint("user_id", "day", name="one_progress_per_day"),
+)
+
+
+def get_daily_state(user_id, day):
+    """The saved daily state for this player and day, or None."""
+
+    with engine().connect() as conn:
+        row = conn.execute(select(daily_progress.c.state).where(
+            daily_progress.c.user_id == user_id, daily_progress.c.day == day
+        )).first()
+
+    return json.loads(row[0]) if row else None
+
+
+def save_daily_state(user_id, day, state):
+    """Store a player's daily state, unless a finished one is already saved."""
+
+    values = {
+        "state": json.dumps(state),
+        "finished": int(bool(state.get("finished"))),
+        "updated_at": time.time(),
+    }
+
+    with engine().begin() as conn:
+        result = conn.execute(update(daily_progress).where(
+            daily_progress.c.user_id == user_id,
+            daily_progress.c.day == day,
+            daily_progress.c.finished == 0,
+        ).values(**values))
+
+        if result.rowcount:
+            return
+
+        exists = conn.execute(select(daily_progress.c.id).where(
+            daily_progress.c.user_id == user_id, daily_progress.c.day == day
+        )).first()
+
+    if exists:
+        return
+
+    try:
+        with engine().begin() as conn:
+            conn.execute(insert(daily_progress).values(user_id=user_id, day=day, **values))
+    except Exception:
+        # Saved a moment ago from another tab or phone
+        pass
