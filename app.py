@@ -37,10 +37,11 @@ app.jinja_env.add_extension("jinja2.ext.do")
 ASSET_VERSION = "7"
 
 
-# The site's public address, used in link previews. Set SITE_URL on Render
-# once the custom domain is live (e.g. https://lineuplegendsgame.com);
-# until then the address the page was loaded from is used.
-SITE_URL = os.getenv("SITE_URL", "").rstrip("/")
+# The site's public address, used in link previews, the sitemap and the
+# "canonical" link that tells Google which address is the real one (so the
+# old onrender.com address doesn't compete with the custom domain).
+# Set SITE_URL to override it, e.g. when testing on your own computer.
+SITE_URL = os.getenv("SITE_URL", "https://lineuplegendsgame.com").rstrip("/")
 app.config["SITE_URL"] = SITE_URL
 
 
@@ -1093,6 +1094,10 @@ def about():
     return render_template(
         "info_page.html",
         heading="About",
+        description=(
+            "How Lineup Legends works: a free football guessing game where "
+            "you name every starter from real Premier League matches."
+        ),
         content="info/about.html"
     )
 
@@ -1103,9 +1108,66 @@ def privacy():
     return render_template(
         "info_page.html",
         heading="Privacy",
+        description="What Lineup Legends stores about you, and why.",
         content="info/privacy.html",
         updated="4 December 2026"
     )
+
+
+# Search engines. robots.txt says which addresses crawlers may visit, and
+# sitemap.xml lists the public pages worth showing in search results.
+# Game screens and accounts carry a "noindex" tag instead (see base.html).
+ROBOTS_DISALLOW = [
+    "/game", "/play/", "/new-game", "/main-menu",
+    "/daily/give-up", "/h2h/start", "/h2h/rematch", "/h2h/quit",
+    "/online/", "/account", "/logout", "/friends", "/challenge/",
+]
+
+SITEMAP_PAGES = [
+    # (path, how often it changes, priority)
+    ("/", "daily", "1.0"),
+    ("/daily/history", "daily", "0.8"),
+    ("/h2h/new", "monthly", "0.7"),
+    ("/about", "monthly", "0.5"),
+    ("/privacy", "yearly", "0.2"),
+]
+
+
+@app.route("/robots.txt")
+def robots_txt():
+
+    lines = ["User-agent: *", "Allow: /"]
+    lines += [f"Disallow: {path}" for path in ROBOTS_DISALLOW]
+    lines += ["", f"Sitemap: {SITE_URL}/sitemap.xml", ""]
+
+    return app.response_class("\n".join(lines), mimetype="text/plain")
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+
+    today = today_for_daily().isoformat()
+
+    entries = []
+
+    for path, changefreq, priority in SITEMAP_PAGES:
+
+        lastmod = f"<lastmod>{today}</lastmod>" if changefreq == "daily" else ""
+
+        entries.append(
+            f"<url><loc>{SITE_URL}{path}</loc>{lastmod}"
+            f"<changefreq>{changefreq}</changefreq>"
+            f"<priority>{priority}</priority></url>"
+        )
+
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(entries) +
+        "\n</urlset>\n"
+    )
+
+    return app.response_class(xml, mimetype="application/xml")
 
 
 # Installable app (PWA). The manifest and service worker are served from

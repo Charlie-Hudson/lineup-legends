@@ -2,6 +2,7 @@
 {% from "_topbar.html" import topbar %}
 
 {% block title %}{% if signing_up %}Sign up{% else %}Log in{% endif %} · Lineup Legends{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
 
 {% block body %}
 <div class="app">

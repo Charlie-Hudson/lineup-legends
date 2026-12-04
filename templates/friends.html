@@ -2,6 +2,7 @@
 {% from "_topbar.html" import topbar %}
 
 {% block title %}Friends · Lineup Legends{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
 
 {% macro action(other_id, name, label, cls="btn btn-sm") %}
 <form method="POST" action="/friends/{{ other_id }}/{{ name }}"><button class="{{ cls }}" type="submit">{{ label }}</button></form>

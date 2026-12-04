@@ -1,5 +1,17 @@
 {% extends "base.html" %}
 
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Lineup Legends",
+  "url": "{{ site_url }}/",
+  "description": "A free football guessing game: name every starter from real Premier League matches."
+}
+</script>
+{% endblock %}
+
 {% block body %}
 <div class="app home">
 
