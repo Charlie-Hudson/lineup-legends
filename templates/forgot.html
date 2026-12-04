@@ -15,7 +15,8 @@
         <h1 class="display">Forgot password</h1>
 
         {% if sent %}
-        <p class="lead">If that email has an account, we've sent it a link to choose a new password. It works for an hour. Check your spam folder too.</p>
+        <p class="lead">If that email is saved on an account, we've sent it a link to choose a new password. It works for an hour. Check your spam folder too.</p>
+        <p class="muted small center">Nothing arrived? Accounts made before 4 December 2026 may not have an email saved yet. Email <a href="mailto:hello@lineuplegendsgame.com">hello@lineuplegendsgame.com</a> from that address with your username and we'll help.</p>
         <a class="btn btn-primary btn-lg" href="/login">Back to log in</a>
         {% else %}
         <p class="lead">Enter your account's email and we'll send you a link to choose a new password.</p>
