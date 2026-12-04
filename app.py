@@ -819,6 +819,98 @@ def save_daily_progress():
         if key in keep
     }
 
+    save_daily_to_account(progress[daily["date"]])
+
+
+def save_daily_to_account(entry):
+    """Logged in: keep the daily on the account too, so it carries over to
+    any phone or computer they log in on (see daily_progress_for)."""
+
+    user = g.get("user")
+
+    if not user or entry.get("player") not in (None, user["id"]):
+        return
+
+    # A score-only copy of a result from another device: never save it
+    # over the real thing
+    if entry.get("restored"):
+        return
+
+    try:
+        online_store.save_daily_state(user["id"], entry["date"], entry)
+    except Exception:
+        app.logger.exception("Couldn't save daily progress to the account")
+
+
+def daily_progress_for(day):
+    """
+    The progress to resume for a daily. Logged out, it's this browser's.
+    Logged in, it's whichever is further on: this browser's or the one
+    saved on the account from another device. A finished daily always
+    wins, so it can't be played again on a second device.
+    """
+
+    key = day.isoformat()
+
+    local = (session.get("daily_progress") or {}).get(key)
+
+    if local and local.get("v") != DAILY_PROGRESS_VERSION:
+        local = None
+
+    user = g.get("user")
+
+    if not user:
+        return local
+
+    if local and local.get("player") not in (None, user["id"]):
+        # Played by someone else who was logged in on this browser
+        local = None
+
+    try:
+        saved = online_store.get_daily_state(user["id"], key)
+        result = None
+        if not (saved and saved.get("finished")):
+            result = next(
+                (row for row in online_store.daily_results_for(user["id"]) if row["day"] == key),
+                None
+            )
+    except Exception:
+        app.logger.exception("Couldn't load daily progress from the account")
+        return local
+
+    if saved and saved.get("v") != DAILY_PROGRESS_VERSION:
+        saved = None
+
+    if saved and saved.get("finished"):
+        return saved
+
+    if local and local.get("finished"):
+        return local
+
+    if result:
+        # Finished on another device before progress was kept on accounts:
+        # we know the score but not which starters were found
+        return {
+            "date": key,
+            "number": daily_number(day),
+            "guesses": ["c"] * result["guesses"],
+            "finished": True,
+            "gave_up": bool(result["gave_up"]),
+            "found": result["found"],
+            "player": user["id"],
+            "restored": True,
+            "v": DAILY_PROGRESS_VERSION,
+            "found_players": [],
+        }
+
+    candidates = [entry for entry in (local, saved) if entry]
+
+    if not candidates:
+        return None
+
+    # Further on = more guesses; this browser wins a tie
+    return max(candidates, key=lambda entry: len(entry.get("guesses") or []))
+
 
 def mark_daily_finished(daily):
     """Note when and by whom a daily was finished, for streaks and the
@@ -889,12 +981,7 @@ def play_daily(day_text):
     save_daily_progress()
     clear_game()
 
-    progress = session.get("daily_progress") or {}
-
-    progress = progress.get(day.isoformat())
-
-    if progress and progress.get("v") != DAILY_PROGRESS_VERSION:
-        progress = None
+    progress = daily_progress_for(day)
 
     if progress:
 
@@ -1224,13 +1311,16 @@ def game():
         if stats and daily["date"] == today_for_daily().isoformat():
             streak = stats["streak"]
 
-        share_text = daily_share_text(
-            session["match"],
-            daily,
-            found_players,
-            streak,
-            hints_used
-        )
+        # A result restored from another device has the score but not
+        # which starters were found, so there's no grid to share
+        if not daily.get("restored"):
+            share_text = daily_share_text(
+                session["match"],
+                daily,
+                found_players,
+                streak,
+                hints_used
+            )
 
         if stats and daily["date"] in stats["results"]:
             try:
@@ -1252,9 +1342,10 @@ def game():
             if daily and daily["date"] == (today_for_daily() - timedelta(days=1)).isoformat()
             else "/leaderboard"
         ),
-        found_count=daily_found_count(
-            session["match"],
-            found_players
+        found_count=(
+            daily["found"]
+            if daily and daily.get("restored")
+            else daily_found_count(session["match"], found_players)
         ),
         mode=session.get("mode"),
         intro=intro,

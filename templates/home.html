@@ -108,10 +108,12 @@
     }
     tick();
 
-    // Already played today? Show the score saved in this browser
+    // Already played today? Show the score
     try {
         var saved = JSON.parse(localStorage.getItem("lineupLegendsDaily") || "{}");
-        var today = saved[{{ daily_date | tojson }}];
+        // Logged in: the account knows, even if today was played on another device
+        var today = {{ (stats.results.get(daily_date) if stats else none) | tojson }} ||
+            saved[{{ daily_date | tojson }}];
         if (today) {
             var played = document.getElementById("daily-played");
             played.textContent = "✓ You got " + today.found + "/22";
