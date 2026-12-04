@@ -432,13 +432,12 @@ vs
 
 <div class="timer" id="timer">⏱ {{ seconds_left }}s</div>
 
-<form method="POST" class="guess-form" id="guess-form">
+<form method="POST" class="guess-form">
 
 <input
     class="guess-input"
     type="text"
     name="guess"
-    id="guess-input"
     placeholder="Name a starter"
     autocomplete="off"
     autofocus>
@@ -455,62 +454,6 @@ vs
 
 <script>
 (function () {
-    // Set once the page is leaving (Submit, time-out or an accepted
-    // guess) so the timer and the as-you-type check don't both fire.
-    var leaving = false;
-
-    // ---- accept a correct guess as soon as the player stops typing ----
-    var form = document.getElementById("guess-form");
-    var input = document.getElementById("guess-input");
-    var typingTimer = null;
-    var latest = 0;
-
-    input.addEventListener("input", function () {
-        clearTimeout(typingTimer);
-        var guess = input.value.trim();
-        if (guess.length < 3) {
-            return;
-        }
-        typingTimer = setTimeout(function () {
-            checkGuess(guess);
-        }, 350);
-    });
-
-    form.addEventListener("submit", function (event) {
-        if (leaving) {
-            event.preventDefault();
-            return;
-        }
-        leaving = true;
-        clearTimeout(typingTimer);
-    });
-
-    function checkGuess(guess) {
-        var request = ++latest;
-        var body = new FormData();
-        body.append("guess", guess);
-
-        fetch("/h2h/check", { method: "POST", body: body })
-        .then(function (response) { return response.json(); })
-        .then(function (data) {
-            if (
-                request !== latest ||
-                leaving ||
-                input.value.trim() !== guess
-            ) {
-                return;
-            }
-            if (data.accepted) {
-                leaving = true;
-                window.location.replace("/h2h");
-            }
-        })
-        .catch(function () {
-            // If the check fails, Submit still works as normal.
-        });
-    }
-
-    // ---- turn timer ----
     var left = {{ seconds_left }};
     var el = document.getElementById("timer");
     var deadline = Date.now() + left * 1000;
@@ -521,10 +464,7 @@ vs
         el.classList.toggle("low", left <= 10);
 
         if (left <= 0) {
-            if (!leaving) {
-                leaving = true;
-                document.getElementById("timeout-form").submit();
-            }
+            document.getElementById("timeout-form").submit();
             return;
         }
         setTimeout(tick, 250);
