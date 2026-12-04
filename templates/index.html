@@ -426,9 +426,10 @@ vs
 
 {% else %}
 
-<form method="POST" class="guess-form">
+<form method="POST" class="guess-form" id="guess-form">
 
 <input
+    id="guess-input"
     class="guess-input"
     type="text"
     name="guess"
@@ -635,6 +636,80 @@ vs
 
 </script>
 {% endif %}
+
+<script>
+// Accept a correct guess as soon as the player stops typing,
+// without needing to press Submit. Wrong or half-typed names are
+// ignored here; press Enter or Submit to check those.
+(function () {
+
+    var form = document.getElementById("guess-form");
+    var input = document.getElementById("guess-input");
+
+    if (!form || !input) {
+        return;
+    }
+
+    var timer = null;
+    var latest = 0;
+    var submitting = false;
+
+    input.addEventListener("input", function () {
+
+        clearTimeout(timer);
+
+        var guess = input.value.trim();
+
+        if (guess.length < 3) {
+            return;
+        }
+
+        timer = setTimeout(function () {
+            checkGuess(guess);
+        }, 350);
+    });
+
+    form.addEventListener("submit", function () {
+        submitting = true;
+        clearTimeout(timer);
+    });
+
+    function checkGuess(guess) {
+
+        var request = ++latest;
+        var body = new FormData();
+        body.append("guess", guess);
+
+        fetch("/game/check", {
+            method: "POST",
+            body: body
+        })
+        .then(function (response) {
+            return response.json();
+        })
+        .then(function (data) {
+
+            // Ignore stale answers and answers that arrive after
+            // the player has already pressed Submit.
+            if (
+                request !== latest ||
+                submitting ||
+                input.value.trim() !== guess
+            ) {
+                return;
+            }
+
+            if (data.accepted) {
+                window.location.replace("/game");
+            }
+        })
+        .catch(function () {
+            // If the check fails, Submit still works as normal.
+        });
+    }
+
+})();
+</script>
 
 </body>
 </html>
