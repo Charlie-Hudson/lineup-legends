@@ -92,6 +92,8 @@ def build_league(slug, name, competition_id, kaggle_league, data_dir,
         except import_kaggle.CheckFailed as error:
             note = f"Transfermarkt only. Kaggle not added: {error}"
 
+    import_kaggle.fill_missing_nationalities(conn, data_dir, kaggle_path)
+
     seasons = conn.execute(
         "SELECT MIN(season), MAX(season), COUNT(*), "
         "SUM(lineup_status = 'complete') FROM matches"

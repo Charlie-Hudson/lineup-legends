@@ -738,6 +738,116 @@ def add_seasons(conn, kaggle_path, left_is_low_x, names=None,
     return summary
 
 
+def kaggle_birthdays(kaggle_path):
+    """{Kaggle player id: "YYYY-MM-DD"} from the Kaggle file."""
+
+    source = sqlite3.connect(f"file:{kaggle_path}?mode=ro", uri=True)
+
+    try:
+        return {
+            str(player_id): (birthday or "")[:10]
+            for player_id, birthday in source.execute(
+                "SELECT player_api_id, birthday FROM Player"
+            )
+        }
+    finally:
+        source.close()
+
+
+def fill_missing_nationalities(conn, data_dir, kaggle_path=None):
+    """
+    Give a nationality to players who still have none, using
+    Transfermarkt's players.csv.gz in data_dir:
+
+      1. Kaggle players: a Transfermarkt player born on the same day
+         with the same surname (or full name).
+      2. Anyone else: the only Transfermarkt player with exactly that
+         name.
+
+    Each uses citizenship, or country of birth if that's missing.
+    Players who retired before 2012/13 often aren't in Transfermarkt's
+    list at all, so some stay without one. Returns (found, missing).
+    """
+
+    import import_transfermarkt
+
+    database.add_nationality_column(conn)
+
+    missing = conn.execute(
+        "SELECT id, name FROM players WHERE nationality IS NULL "
+        "OR nationality = ''"
+    ).fetchall()
+
+    if not missing:
+        return 0, 0
+
+    kaggle_ids = {}
+    for row in conn.execute(
+        "SELECT external_id, entity_id FROM external_ids "
+        "WHERE entity_type = 'player' AND source = ?",
+        (SOURCE,)
+    ):
+        kaggle_ids.setdefault(row["entity_id"], row["external_id"])
+
+    birthdays = kaggle_birthdays(kaggle_path) if kaggle_path else {}
+
+    by_birthday = {}
+    by_name = {}
+
+    for row in import_transfermarkt.read_csv(
+        os.path.join(data_dir, "players.csv.gz")
+    ):
+        country = (
+            (row.get("country_of_citizenship") or "").strip() or
+            (row.get("country_of_birth") or "").strip()
+        )
+
+        if not country:
+            continue
+
+        name = plain(row.get("name") or "")
+        born = (row.get("date_of_birth") or "")[:10]
+
+        if born:
+            by_birthday.setdefault(born, []).append((name, country))
+        by_name.setdefault(name, set()).add(country)
+
+    updates = []
+
+    for player in missing:
+
+        name = plain(player["name"])
+        country = None
+
+        born = birthdays.get(kaggle_ids.get(player["id"], ""), "")
+
+        if born and name:
+            same_day = by_birthday.get(born, [])
+            found = [c for n, c in same_day if n == name]
+            if not found:
+                surname = name.split()[-1]
+                found = [
+                    c for n, c in same_day
+                    if n and n.split()[-1] == surname
+                ]
+            if len(set(found)) == 1:
+                country = found[0]
+
+        if country is None and len(by_name.get(name, ())) == 1:
+            country = next(iter(by_name[name]))
+
+        if country:
+            updates.append((country, player["id"]))
+
+    conn.executemany(
+        "UPDATE players SET nationality = ? WHERE id = ?",
+        updates
+    )
+    conn.commit()
+
+    return len(updates), len(missing) - len(updates)
+
+
 def run(conn, kaggle_path, check_only=False, league=LEAGUE_NAME,
         competition="Premier League"):
     """
@@ -773,7 +883,21 @@ def main():
         action="store_true",
         help="only compare positions with Transfermarkt; change nothing"
     )
+    parser.add_argument(
+        "--data-dir",
+        help="folder with Transfermarkt's players.csv.gz, used to give "
+             "nationalities (for hints) to players who have none"
+    )
+    parser.add_argument(
+        "--nationalities-only",
+        action="store_true",
+        help="only fill in missing nationalities (needs --data-dir); "
+             "matches are left as they are"
+    )
     args = parser.parse_args()
+
+    if args.nationalities_only and not args.data_dir:
+        raise SystemExit("--nationalities-only needs --data-dir")
 
     if not os.path.exists(args.db):
         raise SystemExit(
@@ -788,6 +912,14 @@ def main():
     conn = database.connect(building)
     database.init_db(conn)
 
+    if args.nationalities_only:
+        report_nationalities(conn, args.data_dir, args.kaggle)
+        conn.execute("VACUUM")
+        conn.close()
+        os.replace(building, args.db)
+        print(f"Saved to {args.db}")
+        return
+
     try:
         summary = run(conn, args.kaggle, args.check_only)
     except CheckFailed as error:
@@ -801,12 +933,25 @@ def main():
         print("\nCheck only: nothing was changed.")
         return
 
+    if args.data_dir:
+        report_nationalities(conn, args.data_dir, args.kaggle)
+
     conn.execute("VACUUM")
     conn.close()
 
     os.replace(building, args.db)
 
     print(f"Saved to {args.db}")
+
+
+def report_nationalities(conn, data_dir, kaggle_path):
+
+    found, still = fill_missing_nationalities(conn, data_dir, kaggle_path)
+    total = conn.execute("SELECT COUNT(*) FROM players").fetchone()[0]
+
+    print(f"Nationalities: filled in {found} more. {still} of {total} "
+          "players still have none (mostly players who retired before "
+          "2012/13, whom Transfermarkt's list doesn't include).")
 
 
 if __name__ == "__main__":

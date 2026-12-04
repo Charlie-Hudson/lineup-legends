@@ -397,7 +397,12 @@ def fill_nationalities(conn, data_dir):
     for row in read_csv(os.path.join(data_dir, "players.csv.gz")):
 
         player_id = ours.get(row["player_id"])
-        country = (row.get("country_of_citizenship") or "").strip()
+        # A few players have no citizenship on record: fall back to
+        # the country they were born in.
+        country = (
+            (row.get("country_of_citizenship") or "").strip() or
+            (row.get("country_of_birth") or "").strip()
+        )
 
         if player_id is not None and country:
             updates.append((country, player_id))
@@ -510,6 +515,8 @@ def main():
         total, complete = conn.execute(
             "SELECT COUNT(*), SUM(lineup_status = 'complete') FROM matches"
         ).fetchone()
+
+    import_kaggle.report_nationalities(conn, data_dir, args.kaggle)
 
     print_summary(conn)
     conn.execute("VACUUM")
