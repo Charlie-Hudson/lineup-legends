@@ -35,8 +35,20 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 app.jinja_env.add_extension("jinja2.ext.do")
 
-# Bump to make browsers fetch the new stylesheet after a change
-ASSET_VERSION = "17"
+# A fingerprint of the stylesheet, added to its link as ?v=... so phones and
+# the offline cache fetch the new styles whenever app.css changes. (It used
+# to be a number bumped by hand, and a missed bump left phones showing new
+# pages with old styles.)
+def _asset_version():
+    css = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "css", "app.css")
+    try:
+        with open(css, "rb") as f:
+            return hashlib.sha1(f.read()).hexdigest()[:10]
+    except OSError:
+        return "1"
+
+
+ASSET_VERSION = _asset_version()
 
 
 # The site's public address, used in link previews, the sitemap and the
