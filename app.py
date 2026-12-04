@@ -1119,7 +1119,7 @@ def privacy():
 ROBOTS_DISALLOW = [
     "/game", "/play/", "/new-game", "/main-menu",
     "/daily/give-up", "/h2h/start", "/h2h/rematch", "/h2h/quit",
-    "/online/", "/account", "/logout",
+    "/online/", "/account", "/logout", "/friends", "/challenge/",
 ]
 
 SITEMAP_PAGES = [
