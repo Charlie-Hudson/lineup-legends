@@ -22,9 +22,13 @@
 
     <div class="home-links">
         <a href="/daily/history">📅 Past challenges and your stats</a>
-        · {% if current_user %}<a href="/account">👤 {{ current_user.username }}</a>{% else %}<a href="/login?next=/online">👤 Log in</a>{% endif %}
+        · {% if current_user %}<a href="/friends" class="friends-link">👥 Friends{% if incoming and incoming.total %} <span class="badge" id="friends-badge">{{ incoming.total }}</span>{% endif %}</a> · <a href="/account">👤 {{ current_user.username }}</a>{% else %}<a href="/login?next=/online">👤 Log in</a>{% endif %}
         <span id="install-wrap" hidden> · <a href="#" id="install-app">📲 Get the app</a></span>
     </div>
+
+    {% if incoming and incoming.challenges %}
+    <a class="challenge-banner" href="/friends">⚔️ {% if incoming.challenges == 1 %}A friend{% else %}{{ incoming.challenges }} friends{% endif %} challenged you. Play →</a>
+    {% endif %}
 
     <div class="mode-grid">
         <a class="card mode-tile" href="/play/random">

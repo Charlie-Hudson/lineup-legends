@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}Friends · Lineup Legends{% endblock %}
+
+{% macro action(other_id, name, label, cls="btn btn-sm") %}
+<form method="POST" action="/friends/{{ other_id }}/{{ name }}"><button class="{{ cls }}" type="submit">{{ label }}</button></form>
+{% endmacro %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/") %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+        <a class="btn btn-sm btn-ghost" href="/online">🌍<span class="label-long"> Play online</span></a>
+    {% endcall %}
+
+    <div class="card panel fill friends-panel">
+
+        <h1 class="display">👥 Friends</h1>
+
+        <form method="POST" action="/friends/add" class="join-row">
+            <input class="text-input" name="username" maxlength="20" placeholder="Add a friend by username"
+                   autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Friend's username" required>
+            <button class="btn btn-primary" type="submit">Add</button>
+        </form>
+        <p class="muted small center">Your username is <strong>{{ current_user.username }}</strong>. Send it to friends so they can add you.</p>
+
+        {% if error %}<div class="error">{{ error }}</div>{% endif %}
+        {% if note %}<div class="note">{{ note }}</div>{% endif %}
+
+        <div class="scroll-list">
+
+            {% for c in challenges_in %}
+            <div class="day highlight">
+                <span class="day-info">
+                    <span class="day-title">⚔️ {{ c.from_name }} challenges you</span>
+                    <span class="day-detail">{{ modes.get(c.mode, c.mode) }}</span>
+                </span>
+                <span class="row-actions">
+                    <form method="POST" action="/online/join/{{ c.game_code }}"><button class="btn btn-sm btn-primary" type="submit">Play</button></form>
+                    <form method="POST" action="/challenge/{{ c.game_code }}/decline"><button class="btn btn-sm" type="submit">Decline</button></form>
+                </span>
+            </div>
+            {% endfor %}
+
+            {% for row in incoming %}
+            <div class="day highlight">
+                <span class="day-info">
+                    <span class="day-title">{{ row.other_name }}</span>
+                    <span class="day-detail">wants to be friends</span>
+                </span>
+                <span class="row-actions">
+                    {{ action(row.other_id, "accept", "Accept", "btn btn-sm btn-primary") }}
+                    {{ action(row.other_id, "decline", "Decline") }}
+                    {{ action(row.other_id, "block", "Block", "btn btn-sm btn-ghost") }}
+                </span>
+            </div>
+            {% endfor %}
+
+            {% for row in friends %}
+            {% set sent = challenges_out.get(row.other_id) %}
+            <div class="day">
+                <span class="day-info">
+                    <span class="day-title">{{ row.other_name }}</span>
+                    <span class="day-detail">{% if sent %}Challenge sent · waiting for them{% else %}Friend{% endif %}</span>
+                </span>
+                <span class="row-actions">
+                    {% if sent %}
+                    <a class="btn btn-sm" href="/online/{{ sent.game_code }}">View</a>
+                    {% else %}
+                    <form method="POST" action="/friends/{{ row.other_id }}/challenge" class="challenge-form">
+                        <select name="mode" class="mode-select" aria-label="Match type">
+                            {% for key, label in modes.items() %}<option value="{{ key }}" {% if key == "random" %}selected{% endif %}>{{ label.split(" ")[0] }}</option>{% endfor %}
+                        </select>
+                        <button class="btn btn-sm btn-primary" type="submit">⚔️ Challenge</button>
+                    </form>
+                    {% endif %}
+                    <details class="more">
+                        <summary class="btn btn-sm btn-ghost" aria-label="More options">⋯</summary>
+                        <div class="more-menu">
+                            {{ action(row.other_id, "remove", "Remove friend") }}
+                            {{ action(row.other_id, "block", "Block") }}
+                        </div>
+                    </details>
+                </span>
+            </div>
+            {% endfor %}
+
+            {% for row in outgoing %}
+            <div class="day">
+                <span class="day-info">
+                    <span class="day-title">{{ row.other_name }}</span>
+                    <span class="day-detail">Request sent · waiting for them to accept</span>
+                </span>
+                <span class="row-actions">{{ action(row.other_id, "cancel", "Cancel") }}</span>
+            </div>
+            {% endfor %}
+
+            {% for row in blocked %}
+            <div class="day muted-row">
+                <span class="day-info">
+                    <span class="day-title">{{ row.other_name }}</span>
+                    <span class="day-detail">Blocked</span>
+                </span>
+                <span class="row-actions">{{ action(row.other_id, "unblock", "Unblock") }}</span>
+            </div>
+            {% endfor %}
+
+            {% if not (challenges_in or incoming or friends or outgoing or blocked) %}
+            <p class="lead">No friends yet. Add someone by their username, and once they accept you can challenge them any time.</p>
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    {% include "_footer.html" %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// New challenge or request? Refresh the page to show it.
+(function () {
+    var seen = {{ (challenges_in | length) }} + {{ (incoming | length) }};
+    function check() {
+        fetch("/friends/count", { cache: "no-store" })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data.challenges + data.requests !== seen) { location.reload(); return; }
+                setTimeout(check, 10000);
+            })
+            .catch(function () { setTimeout(check, 20000); });
+    }
+    setTimeout(check, 10000);
+})();
+</script>
+{% endblock %}

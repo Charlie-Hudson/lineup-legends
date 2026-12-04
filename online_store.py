@@ -22,6 +22,7 @@ from sqlalchemy import MetaData
 from sqlalchemy import String
 from sqlalchemy import Table
 from sqlalchemy import Text
+from sqlalchemy import UniqueConstraint
 from sqlalchemy import create_engine
 from sqlalchemy import delete
 from sqlalchemy import func
@@ -151,6 +152,12 @@ def delete_user(user_id):
         conn.execute(delete(games).where(
             or_(games.c.host_id == user_id, games.c.guest_id == user_id)
         ))
+        conn.execute(delete(challenges).where(
+            or_(challenges.c.from_id == user_id, challenges.c.to_id == user_id)
+        ))
+        conn.execute(delete(friendships).where(
+            or_(friendships.c.user_low == user_id, friendships.c.user_high == user_id)
+        ))
         conn.execute(delete(users).where(users.c.id == user_id))
 
 
@@ -277,9 +284,182 @@ def delete_stale_games(max_age_seconds=7 * 24 * 3600):
 
     with engine().begin() as conn:
         conn.execute(delete(games).where(games.c.updated_at < cutoff))
+        conn.execute(delete(challenges).where(challenges.c.created_at < cutoff))
 
 
 def delete_game(code):
 
     with engine().begin() as conn:
         conn.execute(delete(games).where(games.c.code == code.upper()))
+
+
+# ---------- friends and challenges ----------
+#
+# One friendships row per pair of players, stored with the smaller user id
+# first. status: "pending" (requested_by is waiting for the other to
+# accept), "accepted", or "blocked" (blocked_by blocked the other).
+
+friendships = Table(
+    "friendships",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("user_low", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("user_high", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("status", String(10), nullable=False),
+    Column("requested_by", Integer, nullable=False),
+    Column("blocked_by", Integer),
+    Column("updated_at", Float, nullable=False),
+    UniqueConstraint("user_low", "user_high", name="one_row_per_pair"),
+)
+
+# A game started from the friends page for one particular friend
+challenges = Table(
+    "challenges",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("game_code", String(8), nullable=False, unique=True),
+    Column("from_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("to_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("created_at", Float, nullable=False),
+)
+
+
+def _pair(a, b):
+
+    return (a, b) if a < b else (b, a)
+
+
+def get_friendship(a, b):
+
+    low, high = _pair(a, b)
+
+    with engine().connect() as conn:
+        row = conn.execute(select(friendships).where(
+            friendships.c.user_low == low, friendships.c.user_high == high
+        )).mappings().first()
+
+    return dict(row) if row else None
+
+
+def set_friendship(a, b, status, requested_by, blocked_by=None):
+    """Create or replace the friendship row between two players."""
+
+    low, high = _pair(a, b)
+    values = {
+        "status": status,
+        "requested_by": requested_by,
+        "blocked_by": blocked_by,
+        "updated_at": time.time(),
+    }
+
+    with engine().begin() as conn:
+        result = conn.execute(update(friendships).where(
+            friendships.c.user_low == low, friendships.c.user_high == high
+        ).values(**values))
+        if result.rowcount == 0:
+            conn.execute(insert(friendships).values(user_low=low, user_high=high, **values))
+
+
+def delete_friendship(a, b):
+
+    low, high = _pair(a, b)
+
+    with engine().begin() as conn:
+        conn.execute(delete(friendships).where(
+            friendships.c.user_low == low, friendships.c.user_high == high
+        ))
+
+
+def friend_rows(user_id):
+    """Everything on a player's friends page, with the other player's name."""
+
+    rows = []
+
+    with engine().connect() as conn:
+        found = conn.execute(select(friendships).where(
+            or_(friendships.c.user_low == user_id, friendships.c.user_high == user_id)
+        ).order_by(friendships.c.updated_at.desc())).mappings().all()
+
+        for row in found:
+            row = dict(row)
+            other_id = row["user_high"] if row["user_low"] == user_id else row["user_low"]
+            other = conn.execute(
+                select(users.c.username).where(users.c.id == other_id)
+            ).scalar()
+            if other is None:
+                continue
+            row["other_id"] = other_id
+            row["other_name"] = other
+            rows.append(row)
+
+    return rows
+
+
+def create_challenge(code, from_id, to_id):
+
+    with engine().begin() as conn:
+        conn.execute(insert(challenges).values(
+            game_code=code, from_id=from_id, to_id=to_id, created_at=time.time()
+        ))
+
+
+def get_challenge(code):
+
+    with engine().connect() as conn:
+        row = conn.execute(
+            select(challenges).where(challenges.c.game_code == code.upper())
+        ).mappings().first()
+
+    return dict(row) if row else None
+
+
+def delete_challenge(code):
+
+    with engine().begin() as conn:
+        conn.execute(delete(challenges).where(challenges.c.game_code == code.upper()))
+
+
+def open_challenges(user_id):
+    """Challenges sent to or by this player whose game is still waiting."""
+
+    with engine().connect() as conn:
+        rows = conn.execute(
+            select(challenges, games.c.state)
+            .join(games, games.c.code == challenges.c.game_code)
+            .where(
+                games.c.status == "waiting",
+                or_(challenges.c.to_id == user_id, challenges.c.from_id == user_id),
+            )
+            .order_by(challenges.c.created_at.desc())
+        ).mappings().all()
+
+    result = []
+
+    for row in rows:
+        row = dict(row)
+        state = json.loads(row.pop("state"))
+        row["mode"] = state["mode"]
+        row["from_name"] = state["players"][0]["name"]
+        result.append(row)
+
+    return result
+
+
+def count_incoming(user_id):
+    """Challenges and friend requests waiting for this player to answer."""
+
+    with engine().connect() as conn:
+        challenge_count = conn.execute(
+            select(func.count()).select_from(
+                challenges.join(games, games.c.code == challenges.c.game_code)
+            ).where(challenges.c.to_id == user_id, games.c.status == "waiting")
+        ).scalar_one()
+        request_count = conn.execute(
+            select(func.count()).select_from(friendships).where(
+                friendships.c.status == "pending",
+                friendships.c.requested_by != user_id,
+                or_(friendships.c.user_low == user_id, friendships.c.user_high == user_id),
+            )
+        ).scalar_one()
+
+    return challenge_count, request_count
