@@ -4,7 +4,9 @@ import secrets
 import requests
 import unicodedata
 
+from datetime import date
 from datetime import datetime
+from datetime import timedelta
 
 from flask import Flask
 from flask import render_template
@@ -308,6 +310,17 @@ def create_match(mode):
 
         lineups = lineup_response.json()["response"]
 
+    session["match"] = build_match(
+        fixture,
+        lineups
+    )
+
+    session["found_players"] = []
+    session["mode"] = mode
+
+
+def build_match(fixture, lineups):
+
     teams = []
 
     for team in lineups:
@@ -362,7 +375,7 @@ def create_match(mode):
         f"{str(season_start + 1)[-2:]}"
     )
 
-    session["match"] = {
+    return {
         "home_team": fixture["teams"]["home"]["name"],
         "away_team": fixture["teams"]["away"]["name"],
         "score": (
@@ -377,8 +390,355 @@ def create_match(mode):
         "teams": teams
     }
 
-    session["found_players"] = []
-    session["mode"] = mode
+
+# ---------------------------------------------------------------
+# Daily challenge
+#
+# Everyone gets the same match each day. The match is picked from a
+# random number generator seeded with the date, so it needs no saved
+# state on the server (Render wipes the disk on every deploy).
+# Players' results are saved in their own browser for the history page.
+# ---------------------------------------------------------------
+
+# Challenge #1 is on this date. Earlier dates have no challenge.
+DAILY_START_DATE = date(2026, 12, 1)
+
+# How many days the history page lists.
+DAILY_HISTORY_DAYS = 60
+
+# Lineups the API is missing are skipped, up to this many tries.
+DAILY_MAX_TRIES = 10
+
+try:
+    from zoneinfo import ZoneInfo
+    DAILY_TIMEZONE = ZoneInfo("Europe/London")
+except Exception:
+    DAILY_TIMEZONE = None
+
+# Built daily matches and season fixture lists, kept in memory so each
+# day's match only costs API calls the first time it is played.
+_daily_match_cache = {}
+_season_fixture_cache = {}
+
+
+def today_for_daily():
+
+    return datetime.now(DAILY_TIMEZONE).date()
+
+
+def daily_number(day):
+
+    return (day - DAILY_START_DATE).days + 1
+
+
+def parse_daily_date(text):
+
+    try:
+        day = date.fromisoformat(text)
+    except (TypeError, ValueError):
+        return None
+
+    if day < DAILY_START_DATE or day > today_for_daily():
+        return None
+
+    return day
+
+
+def get_season_fixtures(season):
+
+    if season not in _season_fixture_cache:
+
+        response = requests.get(
+            "https://v3.football.api-sports.io/fixtures",
+            headers=headers,
+            params={
+                "league": 39,
+                "season": season
+            }
+        )
+
+        fixtures = [
+            fixture
+            for fixture in response.json().get("response", [])
+            if fixture["fixture"]["status"]["short"] == "FT"
+        ]
+
+        # Sort so the order never depends on how the API returns them
+        fixtures.sort(
+            key=lambda fixture: fixture["fixture"]["id"]
+        )
+
+        if fixtures:
+            _season_fixture_cache[season] = fixtures
+
+        return fixtures
+
+    return _season_fixture_cache[season]
+
+
+def get_daily_match(day):
+
+    key = day.isoformat()
+
+    if key in _daily_match_cache:
+        return _daily_match_cache[key]
+
+    rng = random.Random(
+        f"lineup-legends-daily-{key}"
+    )
+
+    for _ in range(DAILY_MAX_TRIES):
+
+        season = rng.choice(
+            AVAILABLE_SEASONS
+        )
+
+        fixtures = get_season_fixtures(season)
+
+        if not fixtures:
+            continue
+
+        fixture = rng.choice(fixtures)
+
+        lineup_response = requests.get(
+            "https://v3.football.api-sports.io/fixtures/lineups",
+            headers=headers,
+            params={
+                "fixture": fixture["fixture"]["id"]
+            }
+        )
+
+        lineups = lineup_response.json().get("response", [])
+
+        if len(lineups) != 2:
+            continue
+
+        match = build_match(
+            fixture,
+            lineups
+        )
+
+        _daily_match_cache[key] = match
+
+        return match
+
+    return None
+
+
+def daily_share_text(match, daily, found_players):
+
+    lines = [
+        f"⚽ Lineup Legends Daily #{daily['number']}",
+        f"{daily_found_count(match, found_players)}/22 starters "
+        f"in {len(daily['guesses'])} guesses",
+    ]
+
+    # One row of squares per team, goalkeeper first, no names so it
+    # doesn't spoil the answer
+    for team in match["teams"]:
+
+        rows = build_rows(team)
+
+        squares = "".join(
+            "🟩" if player["name"] in found_players else "⬛"
+            for row in reversed(rows)
+            for player in row
+        )
+
+        lines.append(squares)
+
+    return "\n".join(lines)
+
+
+def daily_found_count(match, found_players):
+
+    return sum(
+        1
+        for team in match["teams"]
+        for player in team["players"]
+        if player["name"] in found_players
+    )
+
+
+def clear_game():
+
+    session.pop("match", None)
+    session.pop("found_players", None)
+    session.pop("result", None)
+    session.pop("daily", None)
+
+
+def save_daily_progress():
+    """
+    Keep the daily progress apart from the current game, so a player
+    can try a random match and come back to today's challenge.
+    """
+
+    daily = session.get("daily")
+
+    if not daily:
+        return
+
+    progress = session.get("daily_progress")
+
+    # Older cookies held a single entry
+    if not isinstance(progress, dict) or "date" in progress:
+        progress = {}
+
+    progress[daily["date"]] = {
+        **daily,
+        "found_players": session.get(
+            "found_players",
+            []
+        )
+    }
+
+    # Keep today's progress and the challenge being played, so the
+    # session cookie stays small
+    keep = {
+        today_for_daily().isoformat(),
+        daily["date"]
+    }
+
+    session["daily_progress"] = {
+        key: value
+        for key, value in progress.items()
+        if key in keep
+    }
+
+
+def record_daily_guess(result):
+
+    daily = session.get("daily")
+
+    if not daily or daily["finished"]:
+        return
+
+    # c = correct, b = on the bench, w = not in the squad
+    if result.startswith("✅"):
+        daily["guesses"].append("c")
+    elif result.startswith("🟡"):
+        daily["guesses"].append("b")
+    elif result.startswith("❌"):
+        daily["guesses"].append("w")
+
+    found = daily_found_count(
+        session["match"],
+        session.get("found_players", [])
+    )
+
+    if found == 22:
+        daily["finished"] = True
+
+    session["daily"] = daily
+    save_daily_progress()
+
+
+@app.route("/daily")
+def play_daily_today():
+
+    return redirect(
+        f"/daily/{today_for_daily().isoformat()}"
+    )
+
+
+@app.route("/daily/<day_text>")
+def play_daily(day_text):
+
+    day = parse_daily_date(day_text)
+
+    if day is None:
+        return redirect("/daily/history")
+
+    match = get_daily_match(day)
+
+    if match is None:
+        return render_template(
+            "daily_unavailable.html",
+            number=daily_number(day),
+            day=day
+        )
+
+    save_daily_progress()
+    clear_game()
+
+    progress = session.get("daily_progress") or {}
+
+    progress = progress.get(day.isoformat())
+
+    if progress:
+
+        found_players = progress["found_players"]
+
+        daily = {
+            key: value
+            for key, value in progress.items()
+            if key != "found_players"
+        }
+
+    else:
+
+        found_players = []
+
+        daily = {
+            "date": day.isoformat(),
+            "number": daily_number(day),
+            "guesses": [],
+            "finished": False,
+            "gave_up": False
+        }
+
+    session["match"] = match
+    session["found_players"] = found_players
+    session["daily"] = daily
+    session["mode"] = "daily"
+
+    save_daily_progress()
+
+    return redirect("/game")
+
+
+@app.route("/daily/give-up", methods=["POST"])
+def give_up_daily():
+
+    daily = session.get("daily")
+
+    if daily and not daily["finished"]:
+
+        daily["finished"] = True
+        daily["gave_up"] = True
+        session["daily"] = daily
+
+        save_daily_progress()
+
+    return redirect("/game")
+
+
+@app.route("/daily/history")
+def daily_history():
+
+    today = today_for_daily()
+
+    days = []
+
+    for offset in range(DAILY_HISTORY_DAYS):
+
+        day = today - timedelta(days=offset)
+
+        if day < DAILY_START_DATE:
+            break
+
+        days.append({
+            "date": day.isoformat(),
+            "number": daily_number(day),
+            "label": day.strftime("%a %d %b %Y"),
+            "is_today": day == today
+        })
+
+    return render_template(
+        "daily_history.html",
+        days=days
+    )
 
 
 @app.route("/")
@@ -392,9 +752,8 @@ def title_screen():
 @app.route("/play/random")
 def play_random():
 
-    session.pop("match", None)
-    session.pop("found_players", None)
-    session.pop("result", None)
+    save_daily_progress()
+    clear_game()
 
     create_match("random")
 
@@ -404,9 +763,8 @@ def play_random():
 @app.route("/play/bigsix")
 def play_bigsix():
 
-    session.pop("match", None)
-    session.pop("found_players", None)
-    session.pop("result", None)
+    save_daily_progress()
+    clear_game()
 
     create_match("bigsix")
 
@@ -426,20 +784,47 @@ def game():
             ""
         ).strip()
 
+        daily = session.get("daily")
+
+        if daily and daily["finished"]:
+            return redirect("/game")
+
         session["result"] = check_guess(guess)
+
+        if daily:
+            record_daily_guess(session["result"])
 
         # Redirect so refreshing the page doesn't resubmit the guess
         return redirect("/game")
 
     result = session.pop("result", "")
 
+    found_players = session.get(
+        "found_players",
+        []
+    )
+
+    daily = session.get("daily")
+
+    share_text = None
+
+    if daily and daily["finished"]:
+        share_text = daily_share_text(
+            session["match"],
+            daily,
+            found_players
+        )
+
     return render_template(
         "index.html",
         match=session["match"],
         result=result,
-        found_players=session.get(
-            "found_players",
-            []
+        found_players=found_players,
+        daily=daily,
+        share_text=share_text,
+        found_count=daily_found_count(
+            session["match"],
+            found_players
         ),
         get_display_name=get_display_name,
         build_rows=build_rows
@@ -517,14 +902,16 @@ def check_guess(guess):
 @app.route("/new-game")
 def new_game():
 
-    session.pop("match", None)
-    session.pop("found_players", None)
-    session.pop("result", None)
-
     mode = session.get(
         "mode",
         "random"
     )
+
+    if mode == "daily":
+        return redirect("/daily")
+
+    save_daily_progress()
+    clear_game()
 
     create_match(mode)
 
@@ -534,9 +921,8 @@ def new_game():
 @app.route("/main-menu")
 def main_menu():
 
-    session.pop("match", None)
-    session.pop("found_players", None)
-    session.pop("result", None)
+    save_daily_progress()
+    clear_game()
 
     return redirect("/")
 
