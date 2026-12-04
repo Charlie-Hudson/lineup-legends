@@ -54,6 +54,12 @@
 
     {{ result_line(result) }}
 
+    {% if just_found and not finished and found_count >= 19 %}
+    {# Nearly there: a quick nudge over the pitch for the last three #}
+    {% set left = 22 - found_count %}
+    <div class="nudge" aria-hidden="true"><span class="display">{% if left == 1 %}Last one!{% else %}{{ left }} left!{% endif %}</span></div>
+    {% endif %}
+
     {{ pitches(match, found_players, daily and daily.finished, just_found, build_rows, get_display_name, hints=hint_info, hintable=hints_allowed) }}
 
 </div>
