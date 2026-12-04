@@ -47,7 +47,7 @@
         <details class="danger-zone" {% if error %}open{% endif %}>
             <summary>Delete my account</summary>
             <form method="POST" class="stack">
-                <p class="muted">This deletes your account, email and online games straight away. It can't be undone.</p>
+                <p class="muted">This deletes your account, email, online games and daily scores straight away. It can't be undone.</p>
                 <input class="text-input" name="password" type="password" required placeholder="Your password" autocomplete="current-password" aria-label="Your password">
                 {% if error %}<div class="error">{{ error }}</div>{% endif %}
                 <button class="btn btn-danger" type="submit">Delete forever</button>

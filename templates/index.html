@@ -74,13 +74,23 @@
             </h2>
             <div class="big-score">{{ found_count }}<small>/22</small></div>
             <div class="sub">starters found in {{ daily.guesses | length }} guesses{% if hints_used %} · 💡 {{ hints_used }} hint{{ "s" if hints_used != 1 }}{% endif %}</div>
+            {% if stats %}
+            <div class="end-streak">
+                {% if stats.streak %}🔥 {{ stats.streak }} day streak{% endif %}
+                {% if rank and rank[0] %}{% if stats.streak %} · {% endif %}🏆 #{{ rank[0] }} <span class="muted">of {{ rank[1] }}</span>{% endif %}
+            </div>
+            {% endif %}
             <pre class="share-grid" id="share-text">{{ share_text }}</pre>
             <div class="end-actions">
                 <button class="btn btn-primary btn-lg" type="button" id="share-btn">📋 Share result</button>
                 <button class="btn" type="button" data-close-overlay>See lineups</button>
-                <a class="btn" href="/daily/history">Past challenges</a>
+                <a class="btn" href="{{ leaderboard_link }}">🏆 Leaderboard</a>
+                <a class="btn" href="/daily/history">Stats</a>
             </div>
             <div class="copy-status" id="copy-status"></div>
+            {% if not current_user %}
+            <p class="signup-nudge muted"><a href="/signup?next=/daily/history">Sign up free</a> to save your streak and get on the leaderboard. Today's score counts.</p>
+            {% endif %}
         {% else %}
             <div class="kicker">{{ chip }}</div>
             <h2 class="display" id="end-title">Full lineup!</h2>

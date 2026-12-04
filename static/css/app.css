@@ -1915,6 +1915,159 @@ input {
     font-size: 13px;
     color: var(--muted);
     margin: 8px 0 0;
+/* ---------- daily leaderboard and stats ---------- */
+
+.seg-row {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.seg {
+    flex: 1;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+}
+
+.seg a.seg-tab {
+    flex: 1;
+    text-align: center;
+    padding: 7px 8px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.seg a.seg-tab.active {
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--brand);
+}
+
+.board-panel h1 {
+    font-size: clamp(30px, 5vh, 48px);
+}
+
+.board-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 4px 0 0;
+}
+
+.board-row {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-areas:
+        "rank name score"
+        "rank detail score";
+    align-items: center;
+    column-gap: 10px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    flex-shrink: 0;
+}
+
+.board-row.me {
+    border-color: rgba(200, 245, 60, 0.55);
+    background: rgba(200, 245, 60, 0.07);
+}
+
+.board-rank {
+    grid-area: rank;
+    font-family: var(--display);
+    font-size: 22px;
+    text-align: center;
+}
+
+.board-name {
+    grid-area: name;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.board-detail {
+    grid-area: detail;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.board-row .day-score {
+    grid-area: score;
+}
+
+.board-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.board-empty p {
+    margin: 0;
+    max-width: 320px;
+}
+
+.stats.five {
+    grid-template-columns: repeat(5, 1fr);
+}
+
+.end-streak {
+    margin-top: 6px;
+    font-weight: 700;
+    color: var(--brand);
+}
+
+.end-streak .muted {
+    font-weight: 400;
+}
+
+.end-card .signup-nudge {
+    margin: 8px 0 0;
+    font-size: 13px;
+}
+
+.end-card .signup-nudge a {
+    color: var(--brand);
+}
+
+.daily-streak {
+    color: var(--brand);
+    font-weight: 700;
+}
+
+@media (max-width: 640px) {
+    .seg-row {
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .stats.five {
+        gap: 4px;
+    }
+
+    .stats.five .stat {
+        padding: 8px 2px;
+    }
+
+    .stats.five .stat-label {
+        font-size: 10px;
+    }
+
 .mode-pick.two {
     grid-template-columns: repeat(2, 1fr);
 }
