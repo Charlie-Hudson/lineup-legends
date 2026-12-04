@@ -249,6 +249,12 @@ def _end_turn(state):
     return state
 
 
+@bp.route("/h2h/new")
+def h2h_setup():
+
+    return render_template("h2h_setup.html")
+
+
 @bp.route("/h2h/start", methods=["POST"])
 def h2h_start():
 

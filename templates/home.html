@@ -68,6 +68,11 @@ h1 {
     color: white;
 }
 
+.h2h {
+    background: #7c3aed;
+    color: white;
+}
+
 .mode-description {
     font-size: 22px;
     margin-top: 8px;
@@ -81,45 +86,6 @@ h1 {
     color: #94a3b8;
 }
 
-
-.h2h-box {
-    margin-top: 40px;
-    padding: 30px;
-    border-radius: 12px;
-    background: #0f172a;
-}
-
-.h2h-box h2 {
-    font-size: 36px;
-    margin: 0 0 10px 0;
-}
-
-.h2h-names {
-    display: flex;
-    gap: 16px;
-    justify-content: center;
-    margin: 20px 0;
-    flex-wrap: wrap;
-}
-
-.h2h-names input {
-    padding: 14px;
-    border-radius: 8px;
-    border: none;
-    font-size: 22px;
-    width: 260px;
-}
-
-.h2h-buttons {
-    display: flex;
-    gap: 16px;
-}
-
-.h2h-buttons .mode-button {
-    font-size: 26px;
-    padding: 20px;
-    margin-bottom: 0;
-}
 
 </style>
 
@@ -170,33 +136,21 @@ h1 {
     Manchester United and Tottenham only
 </div>
 
-<form class="h2h-box" action="/h2h/start" method="POST">
+<form action="/h2h/new">
 
-<h2>⚔️ Head to Head</h2>
+<button
+    class="mode-button h2h"
+    type="submit">
 
-<div class="mode-description" style="margin-bottom: 0;">
-    Two players, one screen. Take turns naming a starter.
-    Wrong guesses cost a life. Lose all 3 and you're out.
-</div>
+    ⚔️ Head to Head
 
-<div class="h2h-names">
-    <input name="player1" placeholder="Player 1" maxlength="20" autocomplete="off">
-    <input name="player2" placeholder="Player 2" maxlength="20" autocomplete="off">
-</div>
-
-<div class="h2h-buttons">
-
-<button class="mode-button random" type="submit" name="mode" value="random">
-    🎲 Random
 </button>
-
-<button class="mode-button bigsix" type="submit" name="mode" value="bigsix">
-    🔥 Big Six
-</button>
-
-</div>
 
 </form>
+
+<div class="mode-description">
+    Two players, one screen. Take turns naming starters with 3 lives each
+</div>
 
 <div class="season-info">
     Premier League Seasons 2016/17 - 2024/25
