@@ -22,6 +22,7 @@
 
     <div class="home-links">
         <a href="/daily/history">📅 Past challenges and your stats</a>
+        · {% if current_user %}<a href="/account">👤 {{ current_user.username }}</a>{% else %}<a href="/login?next=/online">👤 Log in</a>{% endif %}
         <span id="install-wrap" hidden> · <a href="#" id="install-app">📲 Get the app</a></span>
     </div>
 
@@ -40,6 +41,11 @@
             <span class="icon">⚔️</span>
             <span class="name display">Head to Head</span>
             <span class="desc">Two players, one screen, 3 lives each</span>
+        </a>
+        <a class="card mode-tile" href="/online">
+            <span class="icon">🌍</span>
+            <span class="name display">Play Online</span>
+            <span class="desc">Challenge a friend anywhere, on their own phone</span>
         </a>
     </div>
 

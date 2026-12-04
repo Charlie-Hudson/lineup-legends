@@ -34,7 +34,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.jinja_env.add_extension("jinja2.ext.do")
 
 # Bump to make browsers fetch the new stylesheet after a change
-ASSET_VERSION = "3"
+ASSET_VERSION = "4"
 
 
 # The site's public address, used in link previews. Set SITE_URL on Render
@@ -56,6 +56,14 @@ def page_settings():
 app.secret_key = (
     os.getenv("SECRET_KEY") or
     secrets.token_hex(32)
+)
+
+# Login cookie: only sent to this site, and only over https on Render
+app.config.update(
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SECURE=bool(os.getenv("RENDER")),
+    PERMANENT_SESSION_LIFETIME=timedelta(days=60),
 )
 
 API_KEY = os.getenv("API_FOOTBALL_KEY")
@@ -1323,6 +1331,14 @@ init_head_to_head(
     build_rows,
     lambda: get_daily_match(today_for_daily())
 )
+
+
+# Accounts and online head to head (stored in DATABASE_URL, see online_store.py)
+from accounts import init_accounts
+from online_h2h import init_online_h2h
+
+init_accounts(app)
+init_online_h2h(app, get_display_name, build_rows)
 
 
 if __name__ == "__main__":
