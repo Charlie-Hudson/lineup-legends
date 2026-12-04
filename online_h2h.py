@@ -537,6 +537,7 @@ def _coop_guess(code, text):
         "accepted": outcome["message"].startswith(("✅", "🎉")),
         "message": outcome["message"],
         "version": game["version"] if game else None,
+        "left": int(coop.seconds_left(game["state"])) if game else None,
     })
 
 

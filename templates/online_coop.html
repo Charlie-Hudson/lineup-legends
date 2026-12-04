@@ -259,6 +259,10 @@
             if (data.accepted) {
                 refresh();
             } else {
+                // A miss in an unlimited game is saved only to restart its
+                // 24 hours: catch up without reloading over the message
+                if (data.version) version = data.version;
+                if (data.left !== null && data.left !== undefined) deadline = Date.now() + data.left * 1000;
                 say(data.message);
             }
         }).catch(function () { form.submit(); });

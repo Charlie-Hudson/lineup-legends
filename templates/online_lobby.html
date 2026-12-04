@@ -13,7 +13,7 @@
         <a class="btn btn-sm btn-ghost" href="/account" title="Your account">👤<span class="label-long"> {{ current_user.username }}</span></a>
     {% endcall %}
 
-    <div class="card panel" style="margin: auto;">
+    <div class="card panel lobby-panel" style="margin: auto;">
 
         <h1 class="display">🌍 Online multiplayer</h1>
 
@@ -29,8 +29,8 @@
 
             <div class="opt-h2h">
                 <div class="rules two">
-                    <div><strong>Take turns</strong>3 lives each, last one standing wins</div>
-                    <div><strong>Lose a life</strong>for a wrong name or running out of time</div>
+                    <div><strong>3 lives</strong>wrong names and time-outs cost one</div>
+                    <div><strong>Last one standing</strong>wins the match</div>
                 </div>
                 <div class="time-pick" role="radiogroup" aria-label="Time per guess">
                     <span class="time-label">Time per guess</span>
@@ -43,8 +43,8 @@
 
             <div class="opt-coop">
                 <div class="rules two">
-                    <div><strong>Team up</strong>find all 22 starters together</div>
-                    <div><strong>Both guess at once</strong>each from your own phone</div>
+                    <div><strong>Team up</strong>find all 22 together</div>
+                    <div><strong>Both guess</strong>at once, on your own phones</div>
                 </div>
                 <div class="time-pick" role="radiogroup" aria-label="Game length">
                     <span class="time-label">Game length</span>

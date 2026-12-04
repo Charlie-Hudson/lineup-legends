@@ -2243,3 +2243,34 @@ input {
 .challenge-form:has(.pick-kind option[value="coop"]:checked) .pick-length {
     display: inline-block;
 }
+
+.time-pick label {
+    padding: 4px 8px;
+}
+
+@media (max-width: 400px) {
+    .time-pick {
+        gap: 3px;
+    }
+
+    .time-pick label {
+        padding: 4px 6px;
+        font-size: 12px;
+    }
+}
+
+.lobby-panel .my-games {
+    max-height: 132px;
+    overflow-y: auto;
+}
+
+/* Short phones: the chips and switch say enough, and your games scroll */
+@media (max-height: 640px) {
+    .lobby-create .rules {
+        display: none !important;
+    }
+
+    .lobby-panel .my-games {
+        max-height: 104px;
+    }
+}
