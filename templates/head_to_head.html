@@ -3,6 +3,7 @@
 {% from "_pitches.html" import pitches, tabs_script, result_line, match_strip, confetti_script, overlay_script %}
 
 {% block title %}Head to Head · Lineup Legends{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
 
 {% block body %}
 {% set last = state.last_result or "" %}

@@ -3,6 +3,7 @@
 {% from "_pitches.html" import pitches, tabs_script, result_line, match_strip, confetti_script, overlay_script %}
 
 {% block title %}{% if daily %}Daily #{{ daily.number }} · {% endif %}Lineup Legends{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
 
 {% set just_found = found_players[-1] if result and result.startswith("✅") and found_players else none %}
 {% set finished = (daily and daily.finished) or found_count == 22 %}

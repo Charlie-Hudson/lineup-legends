@@ -2,6 +2,7 @@
 {% from "_topbar.html" import topbar %}
 
 {% block title %}{{ heading }} · Lineup Legends{% endblock %}
+{% block description %}{{ description or "Lineup Legends is a free football guessing game: name every starter from real Premier League matches." }}{% endblock %}
 
 {% block body %}
 <div class="app">
