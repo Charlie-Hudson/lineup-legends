@@ -1,5 +1,6 @@
 import os
 import random
+import secrets
 import requests
 import unicodedata
 
@@ -17,7 +18,12 @@ load_dotenv()
 
 app = Flask(__name__)
 
-app.secret_key = "lineuplegends-secret-key"
+# Set SECRET_KEY in the environment (e.g. on Render). The fallback is random
+# per process, so sessions reset on restart if it is not set.
+app.secret_key = (
+    os.getenv("SECRET_KEY") or
+    secrets.token_hex(32)
+)
 
 API_KEY = os.getenv("API_FOOTBALL_KEY")
 
@@ -64,6 +70,7 @@ TEAM_COLOURS = {
     "Norwich": {"shirt": "#FFF200", "text": "#000000"},
     "Nottingham Forest": {"shirt": "#DD0000", "text": "#FFFFFF"},
     "Sheffield United": {"shirt": "#EE2737", "text": "#FFFFFF"},
+    "Sheffield Utd": {"shirt": "#EE2737", "text": "#FFFFFF"},
     "Southampton": {"shirt": "#D71920", "text": "#FFFFFF"},
     "Stoke City": {"shirt": "#E30613", "text": "#FFFFFF"},
     "Sunderland": {"shirt": "#EB172B", "text": "#FFFFFF"},
@@ -78,14 +85,21 @@ TEAM_COLOURS = {
 
 def normalise_text(text):
 
-    return "".join(
+    text = "".join(
         char
         for char in unicodedata.normalize(
             "NFD",
-            text
+            text or ""
         )
         if unicodedata.category(char) != "Mn"
     ).lower()
+
+    for char in ".'’":
+        text = text.replace(char, "")
+
+    text = text.replace("-", " ")
+
+    return " ".join(text.split())
 
 
 def get_display_name(full_name):
@@ -98,33 +112,150 @@ def get_display_name(full_name):
     return " ".join(parts[1:])
 
 
-def player_matches(guess, player_name):
+# How closely a guess matches a player's name.
+# Higher is stronger. 0 means no match.
+FULL_NAME = 3
+INITIAL_AND_SURNAME = 2
+NAME_PART = 1
 
-    guess = normalise_text(
-        guess.strip()
-    )
 
-    parts = normalise_text(
-        player_name
-    ).replace(".", "").split()
+def match_strength(guess, player_name):
+
+    guess = normalise_text(guess)
+    parts = normalise_text(player_name).split()
+
+    if not guess or not parts:
+        return 0
+
+    if guess == " ".join(parts):
+        return FULL_NAME
+
+    guess_parts = guess.split()
+
+    # "Reece James" should match "R. James"
+    if len(parts) >= 2 and len(guess_parts) >= 2:
+
+        if (
+            len(parts[0]) == 1 and
+            guess_parts[0].startswith(parts[0]) and
+            guess_parts[1:] == parts[1:]
+        ):
+            return INITIAL_AND_SURNAME
 
     valid_names = set()
-
-    valid_names.add(
-        " ".join(parts)
-    )
 
     for part in parts:
 
         if len(part) > 2:
             valid_names.add(part)
 
-    if len(parts) >= 3:
-        valid_names.add(
-            " ".join(parts[1:])
+    if len(parts) >= 2:
+        valid_names.add(" ".join(parts[1:]))
+
+    if guess in valid_names:
+        return NAME_PART
+
+    return 0
+
+
+def player_matches(guess, player_name):
+
+    return match_strength(guess, player_name) > 0
+
+
+def find_best_matches(guess, names):
+
+    scored = [
+        (match_strength(guess, name), name)
+        for name in names
+    ]
+
+    best = max(
+        (score for score, _ in scored),
+        default=0
+    )
+
+    if best == 0:
+        return []
+
+    return [
+        name
+        for score, name in scored
+        if score == best
+    ]
+
+
+def parse_grid(grid):
+
+    try:
+        row, col = str(grid).split(":")
+        return int(row), int(col)
+    except (ValueError, AttributeError):
+        return None
+
+
+def build_rows(team):
+    """
+    Group a team's starters into pitch rows, goalkeeper last
+    (bottom of the pitch). Within a row players are ordered so the
+    team's left side is on the left of the screen.
+    """
+
+    players = team["players"]
+
+    positions = [
+        parse_grid(player.get("grid"))
+        for player in players
+    ]
+
+    if any(position is None for position in positions):
+        positions = positions_from_formation(
+            team.get("formation"),
+            len(players)
         )
 
-    return guess in valid_names
+    rows = {}
+
+    for player, (row, col) in zip(players, positions):
+        rows.setdefault(row, []).append((col, player))
+
+    return [
+        [
+            player
+            for col, player in sorted(
+                rows[row],
+                key=lambda item: item[0],
+                reverse=True
+            )
+        ]
+        for row in sorted(rows, reverse=True)
+    ]
+
+
+def positions_from_formation(formation, player_count):
+    """
+    Fallback when the API has no grid positions: lay players out by
+    the formation (e.g. 4-2-3-1) in the order the API lists them.
+    """
+
+    try:
+        sizes = [1] + [
+            int(size)
+            for size in str(formation).split("-")
+        ]
+    except ValueError:
+        sizes = []
+
+    if sum(sizes) != player_count:
+        sizes = [player_count]
+
+    positions = []
+
+    for row, size in enumerate(sizes, start=1):
+        for col in range(1, size + 1):
+            positions.append((row, col))
+
+    return positions
 
 
 def create_match(mode):
@@ -263,6 +394,7 @@ def play_random():
 
     session.pop("match", None)
     session.pop("found_players", None)
+    session.pop("result", None)
 
     create_match("random")
 
@@ -274,6 +406,7 @@ def play_bigsix():
 
     session.pop("match", None)
     session.pop("found_players", None)
+    session.pop("result", None)
 
     create_match("bigsix")
 
@@ -286,9 +419,6 @@ def game():
     if "match" not in session:
         return redirect("/")
 
-    guess = ""
-    result = ""
-
     if request.method == "POST":
 
         guess = request.form.get(
@@ -296,87 +426,92 @@ def game():
             ""
         ).strip()
 
-        found_players = session.get(
-            "found_players",
-            []
-        )
+        session["result"] = check_guess(guess)
 
-        matched_player = None
+        # Redirect so refreshing the page doesn't resubmit the guess
+        return redirect("/game")
 
-        for team in session["match"]["teams"]:
-
-            for player in team["players"]:
-
-                if player_matches(
-                    guess,
-                    player["name"]
-                ):
-
-                    matched_player = player["name"]
-                    break
-
-            if matched_player:
-                break
-
-        if matched_player:
-
-            if matched_player in found_players:
-
-                result = "⚠ Already found"
-
-            else:
-
-                found_players.append(
-                    matched_player
-                )
-
-                session["found_players"] = (
-                    found_players
-                )
-
-                result = "✅ Correct"
-
-        else:
-
-            bench_player = None
-
-            for team in session["match"]["teams"]:
-
-                for substitute in team["substitutes"]:
-
-                    if player_matches(
-                        guess,
-                        substitute
-                    ):
-
-                        bench_player = substitute
-                        break
-
-                if bench_player:
-                    break
-
-            if bench_player:
-
-                result = (
-                    f"🟡 Near Miss - "
-                    f"{bench_player} was on the bench."
-                )
-
-            else:
-
-                result = "❌ Not in squad"
+    result = session.pop("result", "")
 
     return render_template(
         "index.html",
         match=session["match"],
-        guess=guess,
         result=result,
         found_players=session.get(
             "found_players",
             []
         ),
-        get_display_name=get_display_name
+        get_display_name=get_display_name,
+        build_rows=build_rows
     )
+
+
+def check_guess(guess):
+
+    if not normalise_text(guess):
+        return "✏️ Type a player's name first"
+
+    found_players = session.get(
+        "found_players",
+        []
+    )
+
+    starters = [
+        player["name"]
+        for team in session["match"]["teams"]
+        for player in team["players"]
+    ]
+
+    matches = find_best_matches(
+        guess,
+        starters
+    )
+
+    if matches:
+
+        unfound = [
+            name
+            for name in matches
+            if name not in found_players
+        ]
+
+        if not unfound:
+            return "⚠ Already found"
+
+        if len(unfound) > 1:
+            return (
+                "🤔 More than one player matches that - "
+                "try their full name"
+            )
+
+        found_players.append(
+            unfound[0]
+        )
+
+        session["found_players"] = (
+            found_players
+        )
+
+        return "✅ Correct"
+
+    substitutes = [
+        name
+        for team in session["match"]["teams"]
+        for name in team["substitutes"]
+    ]
+
+    bench_matches = find_best_matches(
+        guess,
+        substitutes
+    )
+
+    if bench_matches:
+        return (
+            f"🟡 Near Miss - "
+            f"{bench_matches[0]} was on the bench."
+        )
+
+    return "❌ Not in squad"
 
 
 @app.route("/new-game")
@@ -384,6 +519,7 @@ def new_game():
 
     session.pop("match", None)
     session.pop("found_players", None)
+    session.pop("result", None)
 
     mode = session.get(
         "mode",
@@ -400,6 +536,7 @@ def main_menu():
 
     session.pop("match", None)
     session.pop("found_players", None)
+    session.pop("result", None)
 
     return redirect("/")
 
