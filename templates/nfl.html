@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{# Hidden preview: nothing links here yet, and search engines skip it #}
+{% block title %}American Football · Lineup Legends{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/nfl", help=None) %}
+        <a class="btn btn-sm btn-ghost" href="/">⚽<span class="label-long"> Football</span></a>
+    {% endcall %}
+
+    <div class="card panel" style="margin: auto;">
+
+        <div class="kicker">Preview · not public yet</div>
+        <h1 class="display">🏈 American football</h1>
+        <p class="lead">Name both teams' 11 offensive starters from a real pro game. Play as many as you like.</p>
+
+        <div class="rules">
+            <div><strong>22 starters</strong>both offenses, any order</div>
+            <div><strong>No timer</strong>take as long as you need</div>
+            <div><strong>{{ first_season }} to {{ last_season }}</strong>{{ game_count }} games</div>
+        </div>
+
+        <p class="lead small">Pick a game</p>
+        <div class="mode-pick two">
+            <a class="btn btn-primary" href="/play/nfl" data-intro-tile>
+                <span>🎲</span><span class="display">Random</span><small>Any game</small>
+            </a>
+            <a class="btn" href="/play/nfl-playoffs" data-intro-tile>
+                <span>🏆</span><span class="display">Playoffs</span><small>Postseason only</small>
+            </a>
+        </div>
+
+        <p class="muted small">{{ credit }}. Not affiliated with any league or team.</p>
+
+    </div>
+
+</div>
+{% endblock %}

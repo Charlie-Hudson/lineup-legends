@@ -3072,3 +3072,41 @@ input {
         box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6);
     }
 }
+
+/* ---------------------------------------------------------------
+   American football field (hidden NFL preview): yard lines every
+   ten percent.
+   Slightly smaller shirts so a row of six fits.
+   --------------------------------------------------------------- */
+
+.pitch.gridiron {
+    background:
+        repeating-linear-gradient(180deg, #1e8443 0 10%, #1a7a3d 10% 20%);
+}
+
+.pitch.gridiron .yard {
+    left: 0;
+    right: 0;
+    border-width: 2px 0 0 0;
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.pitch.gridiron .row {
+    gap: 2.5cqw;
+}
+
+.pitch.gridiron .shirt {
+    --s: min(13.5cqw, 16cqh);
+}
+
+/* American football: the position under the ? (QB, WR, T...) */
+.shirt .pos-tag {
+    position: absolute;
+    bottom: calc(var(--s) * 0.08);
+    left: 0;
+    right: 0;
+    z-index: 2;
+    font-size: calc(var(--s) * 0.16);
+    font-weight: 700;
+    opacity: 0.7;
+}
