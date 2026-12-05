@@ -2168,6 +2168,12 @@ import daily_stats
 
 daily_stats.init_daily_stats(app, today_for_daily, daily_number)
 
+# Racing (driver lineups by season). Hidden until RACING_ENABLED=1 is set:
+# until then every /racing page is "not found". See racing.py.
+import racing
+
+racing.init_app(app, normalise_text, match_strength, typo_score)
+
 
 if __name__ == "__main__":
     app.run(debug=True)
