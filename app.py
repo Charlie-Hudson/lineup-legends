@@ -22,6 +22,7 @@ from flask import g
 from dotenv import load_dotenv
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+import classics
 import database
 import online_store
 
@@ -107,6 +108,7 @@ TEAM_COLOURS = {
     "Chelsea": {"shirt": "#034694", "text": "#FFFFFF"},
     "Crystal Palace": {"shirt": "#1B458F", "text": "#FFFFFF"},
     "Everton": {"shirt": "#003399", "text": "#FFFFFF"},
+    "Derby": {"shirt": "#FFFFFF", "text": "#000000"},
     "Fulham": {"shirt": "#FFFFFF", "text": "#000000"},
     "Huddersfield": {"shirt": "#0E63AD", "text": "#FFFFFF"},
     "Hull City": {"shirt": "#F4A300", "text": "#000000"},
@@ -372,6 +374,8 @@ def known_player_names():
 
     except sqlite3.Error:
         return frozenset()
+
+    rows = list(rows) + [(name,) for name in classics.player_names()]
 
     for (name,) in rows:
 
@@ -718,6 +722,9 @@ def chosen_season():
 
 def create_match(mode, season=None):
 
+    if mode == "classic":
+        return create_classic_match()
+
     match = match_from_database(mode, season)
 
     # A season with no match for this mode: fall back to any season
@@ -737,6 +744,33 @@ def create_match(mode, season=None):
     return True
 
 
+def create_classic_match():
+    """
+    Start a random Classic match, one not played yet this session until
+    every classic has had a turn.
+    """
+
+    seen = session.get("classic_seen", [])
+
+    if len(seen) >= classics.count():
+        seen = []
+
+    match = classics.random_match(seen)
+
+    if match is None:
+        return False
+
+    session["classic_seen"] = seen + [match["id"]]
+    session["match"] = build_match(match)
+
+    session["found_players"] = []
+    session["hints"] = {}
+    session["hints_used"] = 0
+    session["mode"] = "classic"
+
+    return True
+
+
 def build_match(match):
     """Turn a match from the database or the API into what the game shows."""
 
@@ -747,7 +781,7 @@ def build_match(match):
     # Transfermarkt when imported), so they are right for every season.
     # API-Football's are only right from 2022/23.
     grid_reliable = (
-        match.get("source") in ("transfermarkt", "kaggle") or
+        match.get("source") in ("transfermarkt", "kaggle", "classic") or
         match["season"] >= FIRST_RELIABLE_GRID_SEASON
     )
 
@@ -787,6 +821,7 @@ def build_match(match):
 
     return {
         "id": match.get("id"),
+        "title": match.get("title"),
         "home_team": match["home_team"],
         "away_team": match["away_team"],
         "score": (
@@ -1453,6 +1488,7 @@ def single_player():
         "solo.html",
         season_groups=season_groups(),
         picked_groups=picked_groups(),
+        classics_ready=classics.count() > 0,
         season_range=(
             f"{season_label(seasons[0])} to {season_label(seasons[-1])}"
             if seasons else ""
@@ -1607,6 +1643,22 @@ def play_bigsix():
     return redirect("/game")
 
 
+@app.route("/play/classic")
+def play_classic():
+
+    save_daily_progress()
+    clear_game()
+
+    # A fresh match: the match reveal intro plays once on the next page
+    session["intro"] = create_match("classic")
+
+    # Every classic still on hold: back to the menu
+    if "match" not in session:
+        return redirect("/solo")
+
+    return redirect("/game")
+
+
 @app.route("/game", methods=["GET", "POST"])
 def game():
 
@@ -1726,7 +1778,7 @@ def game():
 # players are on equal terms.
 # ---------------------------------------------------------------
 
-HINT_MODES = {"daily", "random", "bigsix"}
+HINT_MODES = {"daily", "random", "bigsix", "classic"}
 
 # 1 = nationality shown, 2 = shirt number shown as well
 MAX_HINT_LEVEL = 2
@@ -1748,6 +1800,9 @@ def hints_allowed():
 def load_hint_facts(names):
 
     match = session.get("match") or {}
+
+    if names and str(match.get("id")).startswith(classics.ID_PREFIX):
+        return classics.hint_facts(match["id"], names)
 
     if not names or not match.get("id") or not os.path.exists(database.DB_PATH):
         return {}
