@@ -4,3 +4,4 @@ __pycache__/
 online.db
 data/other-leagues/
 *.building
+data/nfl-source/

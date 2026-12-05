@@ -18,12 +18,14 @@ from flask import request
 from flask import jsonify
 from flask import send_from_directory
 from flask import g
+from flask import has_request_context
 
 from dotenv import load_dotenv
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import classics
 import database
+import nfl
 import online_store
 
 load_dotenv()
@@ -393,6 +395,15 @@ def known_player_names():
     return frozenset(names)
 
 
+def known_names():
+    """Real players' names for the sport being played."""
+
+    if has_request_context() and nfl.is_nfl_match(session.get("match")):
+        return nfl.known_player_names(normalise_text)
+
+    return known_player_names()
+
+
 def find_best_matches(guess, names, rivals=(), typos=True, typing=False):
     """
     The players in names that the guess most likely means.
@@ -434,12 +445,14 @@ def find_best_matches(guess, names, rivals=(), typos=True, typing=False):
     plain = normalise_text(guess)
 
     # "Matic" is a real player, so it's never read as a slip for Matip
-    if plain in known_player_names():
+    known = known_names()
+
+    if plain in known:
         return []
 
     if typing and any(
         name.startswith(plain)
-        for name in known_player_names()
+        for name in known
     ):
         return []
 
@@ -505,6 +518,9 @@ def build_rows(team):
     (bottom of the pitch). Within a row players run from the team's
     left to its right (grid column 1 is the left side).
     """
+
+    if team.get("sport") == "nfl":
+        return nfl.build_rows(team)
 
     players = team["players"]
 
@@ -725,16 +741,21 @@ def create_match(mode, season=None):
     if mode == "classic":
         return create_classic_match()
 
-    match = match_from_database(mode, season)
+    if mode in nfl.MODES:
+        built = nfl.load_match(mode)
+    else:
+        match = match_from_database(mode, season)
 
-    # A season with no match for this mode: fall back to any season
-    if match is None and season is not None:
-        match = match_from_database(mode)
+        # A season with no match for this mode: fall back to any season
+        if match is None and season is not None:
+            match = match_from_database(mode)
 
-    if match is None:
+        built = build_match(match) if match else None
+
+    if built is None:
         return False
 
-    session["match"] = build_match(match)
+    session["match"] = built
 
     session["found_players"] = []
     session["hints"] = {}
@@ -1659,6 +1680,67 @@ def play_classic():
     return redirect("/game")
 
 
+# ---------------------------------------------------------------
+# American football (hidden preview, see nfl.py). Nothing links here
+# and the pages ask search engines not to index them.
+# ---------------------------------------------------------------
+
+def nfl_page(response):
+
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
+
+@app.route("/nfl")
+def nfl_menu():
+
+    if not nfl.available():
+        return redirect("/")
+
+    conn = nfl.connect()
+
+    try:
+        first, last, count = conn.execute(
+            "SELECT MIN(season), MAX(season), COUNT(*) FROM games"
+        ).fetchone()
+    finally:
+        conn.close()
+
+    return nfl_page(app.make_response(render_template(
+        "nfl.html",
+        first_season=first,
+        last_season=last,
+        game_count=f"{count:,}",
+        credit=nfl.CREDIT
+    )))
+
+
+def start_nfl(mode):
+
+    save_daily_progress()
+    clear_game()
+
+    # A fresh game: the match reveal intro plays once on the next page
+    session["intro"] = create_match(mode)
+
+    if "match" not in session:
+        return redirect("/nfl")
+
+    return nfl_page(redirect("/game"))
+
+
+@app.route("/play/nfl")
+def play_nfl():
+
+    return start_nfl("nfl")
+
+
+@app.route("/play/nfl-playoffs")
+def play_nfl_playoffs():
+
+    return start_nfl("nfl_playoffs")
+
+
 @app.route("/game", methods=["GET", "POST"])
 def game():
 
@@ -1778,7 +1860,7 @@ def game():
 # players are on equal terms.
 # ---------------------------------------------------------------
 
-HINT_MODES = {"daily", "random", "bigsix", "classic"}
+HINT_MODES = {"daily", "random", "bigsix", "classic", *nfl.MODES}
 
 # 1 = nationality shown, 2 = shirt number shown as well
 MAX_HINT_LEVEL = 2
@@ -1803,6 +1885,9 @@ def load_hint_facts(names):
 
     if names and str(match.get("id")).startswith(classics.ID_PREFIX):
         return classics.hint_facts(match["id"], names)
+
+    if nfl.is_nfl_match(match):
+        return nfl.hint_facts(match.get("id"), names)
 
     if not names or not match.get("id") or not os.path.exists(database.DB_PATH):
         return {}
@@ -2101,6 +2186,12 @@ def check_guess(guess):
         rivals=starters
     )
 
+    if bench_matches and nfl.is_nfl_match(session.get("match")):
+        return (
+            f"🟡 Near Miss - "
+            f"{bench_matches[0]} played, but didn't start."
+        )
+
     if bench_matches:
         return (
             f"🟡 Near Miss - "
@@ -2133,10 +2224,12 @@ def new_game():
 @app.route("/main-menu")
 def main_menu():
 
+    playing_nfl = session.get("mode") in nfl.MODES
+
     save_daily_progress()
     clear_game()
 
-    return redirect("/")
+    return redirect("/nfl" if playing_nfl else "/")
 
 
 from head_to_head import init_head_to_head
