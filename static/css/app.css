@@ -3072,3 +3072,210 @@ input {
         box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6);
     }
 }
+
+/* ---------- racing (hidden until launch, see racing.py) ---------- */
+
+.rc-strip {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.rc-strip b {
+    color: var(--brand);
+}
+
+/* Every team on one screen: the grid takes the space that's left and
+   the rows share it */
+.rc-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: clamp(4px, 1vh, 10px);
+}
+
+.rc-team {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(2px, 0.5vh, 5px);
+    padding: clamp(4px, 0.9vh, 10px) clamp(6px, 1vw, 12px);
+    border-radius: 12px;
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--line);
+    overflow: hidden;
+}
+
+.rc-team-head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.rc-pos {
+    font-family: var(--display);
+    color: var(--brand);
+    font-size: clamp(14px, 2.2vh, 20px);
+}
+
+.rc-name {
+    flex-shrink: 0;
+    max-width: 68%;
+    font-weight: 800;
+    font-size: clamp(12px, 1.9vh, 16px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rc-engine {
+    color: var(--muted);
+    font-size: clamp(10px, 1.5vh, 12px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rc-seat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: clamp(20px, 4.2vh, 36px);
+    padding: 0 6px 0 0;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px dashed var(--line);
+    font-size: clamp(12px, 1.9vh, 15px);
+}
+
+.rc-num {
+    flex-shrink: 0;
+    min-width: 2.2em;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    border-radius: 7px 0 0 7px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--muted);
+    font-family: var(--display);
+    font-size: 1.15em;
+}
+
+.rc-driver {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 700;
+}
+
+.rc-driver i {
+    color: var(--warn);
+    font-weight: 600;
+}
+
+.rc-hint {
+    flex-shrink: 0;
+    border: 0;
+    background: none;
+    padding: 0 2px;
+    cursor: pointer;
+    opacity: 0.55;
+    font-size: 0.9em;
+}
+
+.rc-hint:hover {
+    opacity: 1;
+}
+
+.rc-seat.found {
+    border-style: solid;
+    border-color: rgba(200, 245, 60, 0.45);
+    background: rgba(200, 245, 60, 0.1);
+}
+
+.rc-seat.found .rc-num {
+    background: var(--brand);
+    color: var(--brand-ink);
+}
+
+.rc-seat.missed {
+    border-color: rgba(248, 113, 113, 0.4);
+    background: rgba(248, 113, 113, 0.08);
+}
+
+.rc-seat.missed .rc-num {
+    background: rgba(248, 113, 113, 0.5);
+    color: var(--text);
+}
+
+.rc-seat.just,
+.rc-standin.just {
+    animation: pop 0.35s ease;
+}
+
+.rc-standins {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+    min-width: 0;
+    font-size: clamp(10px, 1.5vh, 12px);
+    color: var(--muted);
+    overflow: hidden;
+}
+
+.rc-standin {
+    white-space: nowrap;
+}
+
+.rc-standin:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rc-done {
+    flex-wrap: nowrap;
+    font-size: clamp(13px, 2vh, 16px);
+}
+
+.rc-guess .guess-form {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 560px;
+}
+
+.rc-standin.found {
+    color: var(--warn);
+    font-weight: 700;
+}
+
+.rc-standin.missed {
+    color: var(--bad);
+}
+
+@media (max-width: 1000px) {
+    .rc-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .rc-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .rc-team {
+        border-radius: 10px;
+    }
+    .rc-engine {
+        display: none;
+    }
+}

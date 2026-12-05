@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}Racing Lineups · Lineup Legends{% endblock %}
+{% block description %}Name every team's race drivers from a real motor racing season.{% endblock %}
+{# Hidden while racing is being built: keep it out of search results #}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/racing/", help=None) %}
+        <a class="btn btn-sm btn-ghost" href="/">🏠<span class="label-long"> Menu</span></a>
+    {% endcall %}
+
+    <div class="card panel" style="margin: auto;">
+
+        <h1 class="display">🏁 Racing lineups</h1>
+        <p class="lead">You get a random season. Name the two race drivers of every team on the grid.</p>
+
+        <div class="rules">
+            <div><strong>2 seats a team</strong>type a surname to fill it</div>
+            <div><strong>⭐ Stand-ins</strong>mid-season swaps are bonus</div>
+            <div><strong>{{ first_year }}–{{ last_year }}</strong>every season in the game</div>
+        </div>
+
+        {% set picked_labels = era_groups | selectattr(0, "in", picked_eras) | map(attribute=1) | list %}
+        <div class="season-pick">
+            <span>📅 Seasons</span>
+            <details class="season-menu" id="season-menu">
+                <summary class="mode-select" id="season-summary">{% if not picked_eras %}All seasons{% elif picked_labels | length == 1 %}{{ picked_labels[0] }}{% else %}{{ picked_labels | length }} ranges{% endif %}</summary>
+                <div class="season-options">
+                    <label><input type="checkbox" value="all" data-season-all {% if not picked_eras %}checked{% endif %}> 🎲 All seasons</label>
+                    {% for start, label in era_groups %}
+                    <label><input type="checkbox" value="{{ start }}" data-season-group {% if start in picked_eras %}checked{% endif %}> {{ label }}</label>
+                    {% endfor %}
+                    <button class="btn btn-sm btn-primary" type="button" data-season-done>Done</button>
+                </div>
+            </details>
+        </div>
+
+        <a class="btn btn-primary btn-lg" id="play-link" href="/racing/play?eras={{ picked_eras | join(',') }}">🏁 <span class="display" style="font-size: 26px;">Start a season</span></a>
+
+    </div>
+
+    <footer class="site-footer">
+        Not affiliated with Formula 1 or any team ·
+        Data: <a href="https://github.com/f1db/f1db" rel="noopener">F1DB</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>)
+    </footer>
+
+    <script>
+    // Tick one or more season ranges for the Start button
+    (function () {
+        var menu = document.getElementById("season-menu");
+        var summary = document.getElementById("season-summary");
+        var all = menu.querySelector("[data-season-all]");
+        var groups = Array.prototype.slice.call(menu.querySelectorAll("[data-season-group]"));
+        var link = document.getElementById("play-link");
+        function update() {
+            var picked = groups.filter(function (box) { return box.checked; });
+            all.checked = picked.length === 0;
+            summary.textContent = picked.length === 0 ? "All seasons"
+                : picked.length === 1 ? picked[0].parentNode.textContent.trim()
+                : picked.length + " ranges";
+            link.href = "/racing/play?eras=" + picked.map(function (box) { return box.value; }).join(",");
+        }
+        all.addEventListener("change", function () {
+            if (all.checked) groups.forEach(function (box) { box.checked = false; });
+            update();
+        });
+        groups.forEach(function (box) { box.addEventListener("change", update); });
+        menu.querySelector("[data-season-done]").addEventListener("click", function () { menu.open = false; });
+        document.addEventListener("click", function (event) {
+            if (menu.open && !menu.contains(event.target)) menu.open = false;
+        });
+        update();
+    })();
+    </script>
+
+</div>
+{% endblock %}

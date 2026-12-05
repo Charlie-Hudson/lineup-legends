@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% from "_topbar.html" import topbar %}
+
+{% block title %}{{ season.year }} season · Racing · Lineup Legends{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% macro short(name) %}{% set parts = name.split() %}{{ parts[1:] | join(" ") if parts | length > 1 else name }}{% endmacro %}
+
+{% block body %}
+<div class="app">
+
+    {% call topbar("/racing/", "🏁 " ~ season.year ~ " season", help=None) %}
+        <a class="btn btn-sm btn-ghost" href="/racing/" title="Racing menu">🏠<span class="label-long"> Menu</span></a>
+        <a class="btn btn-sm btn-primary" href="/racing/play?eras={{ eras }}">🎲<span class="label-long"> New season</span><span class="label-short"> New</span></a>
+    {% endcall %}
+
+    <div class="rc-strip">
+        <span><b id="rc-found">{{ stats.found }}</b>/{{ stats.seats }} drivers</span>
+        {% if stats.standins %}<span>⭐ <b id="rc-standins">{{ stats.standins_found }}</b>/{{ stats.standins }} stand-ins</span>{% endif %}
+        <span class="muted">{{ season.teams | length }} teams</span>
+    </div>
+
+    {% if stats.finished %}
+    <div class="done-bar rc-done">
+        <span>{% if gave_up %}🏳 {% else %}🎉 Full grid! · {% endif %}{{ stats.found }}/{{ stats.seats }}{% if stats.standins_found %} + ⭐{{ stats.standins_found }}{% endif %}{% if stats.hints %} · 💡{{ stats.hints }}{% endif %}</span>
+        <a class="btn btn-sm btn-primary" href="/racing/play?eras={{ eras }}">🎲 Next<span class="label-long"> season</span></a>
+    </div>
+    {% else %}
+    <div class="guess-bar rc-guess">
+        <form class="guess-form" id="guess-form">
+            <input id="guess-input" class="guess-input" type="text" name="guess"
+                   placeholder="Driver's surname" autocomplete="off" autocapitalize="words"
+                   spellcheck="false" autofocus aria-label="Driver name">
+            <button class="btn btn-primary" type="submit">Submit</button>
+        </form>
+        <form method="POST" action="/racing/give-up" onsubmit="return confirm('Give up and show every driver?');">
+            <button class="btn btn-sm btn-ghost" type="submit" title="Give up and reveal">🏳<span class="label-long"> Give up</span></button>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="result-line" id="result-line"></div>
+
+    <div class="rc-grid{% if season.teams | length > 10 %} rc-many{% endif %}">
+        {% for team in season.teams %}
+        <div class="rc-team">
+            <div class="rc-team-head">
+                <span class="rc-pos">{{ team.position if team.position < 99 else "–" }}</span>
+                <span class="rc-name">{{ team.name }}</span>
+                {% if team.engine %}<span class="rc-engine">{{ team.engine }}</span>{% endif %}
+                {% set extras = team.drivers | rejectattr("seat") | list %}
+                {% if extras %}
+                {# Stand-ins sit in the header so they fit on small phones #}
+                <span class="rc-standins">
+                    {% for driver in extras %}
+                    {% set shown = revealed.get(driver.key) %}
+                    <span class="rc-standin{% if shown %} found{% if driver.id not in found_ids %} missed{% endif %}{% endif %}" data-key="{{ driver.key }}" title="Stand-in">⭐{% if shown %} {{ short(shown.name) }}{% endif %}</span>
+                    {% endfor %}
+                </span>
+                {% endif %}
+            </div>
+            {% for driver in team.drivers if driver.seat %}
+            {% set shown = revealed.get(driver.key) %}
+            {% set hint = hints.get(driver.key) %}
+            <div class="rc-seat{% if shown %} found{% if driver.id not in found_ids %} missed{% endif %}{% endif %}" data-key="{{ driver.key }}">
+                <span class="rc-num">{% if shown %}{{ shown.number }}{% elif hint and hint.number %}{{ hint.number }}{% else %}?{% endif %}</span>
+                <span class="rc-driver">{% if shown %}{{ shown.flag }} {{ short(shown.name) }}{% elif hint %}{{ hint.flag }} <i>{{ hint.nationality }}</i>{% endif %}</span>
+                {% if not shown and not stats.finished and not (hint and hint.number) %}
+                <button class="rc-hint" type="button" data-hint="{{ driver.key }}" title="Hint: {{ 'car number' if hint else 'nationality' }}" aria-label="Hint">💡</button>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <footer class="site-footer">
+        Not affiliated with Formula 1 or any team · Data: <a href="https://github.com/f1db/f1db" rel="noopener">F1DB</a> (CC BY 4.0)
+    </footer>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var form = document.getElementById("guess-form");
+    var input = document.getElementById("guess-input");
+    var line = document.getElementById("result-line");
+    var fadeTimer = null;
+
+    function shortName(name) {
+        var parts = name.split(" ");
+        return parts.length > 1 ? parts.slice(1).join(" ") : name;
+    }
+
+    function say(message, tone) {
+        if (!message) return;
+        line.textContent = message;
+        line.className = "result-line pop " + (tone || "");
+        clearTimeout(fadeTimer);
+        fadeTimer = setTimeout(function () { line.classList.add("faded"); }, 2500);
+    }
+
+    function fill(revealed) {
+        Object.keys(revealed || {}).forEach(function (key) {
+            var d = revealed[key];
+            var el = document.querySelector('[data-key="' + key + '"]');
+            if (!el) return;
+            el.classList.add("found", "just");
+            if (el.classList.contains("rc-standin")) {
+                el.textContent = "⭐ " + shortName(d.name);
+                return;
+            }
+            el.querySelector(".rc-num").textContent = d.number || "";
+            el.querySelector(".rc-driver").textContent = d.flag + " " + shortName(d.name);
+            var hint = el.querySelector(".rc-hint");
+            if (hint) hint.remove();
+        });
+    }
+
+    function stats(s) {
+        if (!s) return;
+        document.getElementById("rc-found").textContent = s.found;
+        var st = document.getElementById("rc-standins");
+        if (st) st.textContent = s.standins_found;
+        if (s.finished) setTimeout(function () { window.location.reload(); }, 900);
+    }
+
+    function post(url, data) {
+        var body = new URLSearchParams(data);
+        return fetch(url, { method: "POST", body: body, credentials: "same-origin" })
+            .then(function (r) { return r.json(); });
+    }
+
+    function handle(res) {
+        if (res.ok) {
+            input.value = "";
+            fill(res.revealed);
+            stats(res.stats);
+        }
+        say(res.message, res.tone);
+    }
+
+    if (form) {
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var guess = input.value.trim();
+            post("/racing/guess", { guess: guess }).then(handle);
+            if (!guess) return;
+            input.focus();
+        });
+
+        // Right names fill in as soon as they're fully typed
+        var typingTimer = null;
+        input.addEventListener("input", function () {
+            clearTimeout(typingTimer);
+            var guess = input.value.trim();
+            if (guess.length < 3) return;
+            typingTimer = setTimeout(function () {
+                post("/racing/guess", { guess: guess, typing: "1" }).then(function (res) {
+                    if (res.ok && input.value.trim() === guess) handle(res);
+                });
+            }, 250);
+        });
+    }
+
+    // Hints: nationality first, then car number
+    document.addEventListener("click", function (event) {
+        var button = event.target.closest && event.target.closest("[data-hint]");
+        if (!button) return;
+        var key = button.getAttribute("data-hint");
+        post("/racing/hint", { key: key }).then(function (res) {
+            if (!res.ok) return;
+            var h = res.hints[key];
+            var seat = document.querySelector('[data-key="' + key + '"]');
+            if (!h || !seat) return;
+            seat.querySelector(".rc-driver").innerHTML = "";
+            seat.querySelector(".rc-driver").appendChild(document.createTextNode(h.flag + " "));
+            var nat = document.createElement("i");
+            nat.textContent = h.nationality;
+            seat.querySelector(".rc-driver").appendChild(nat);
+            if (h.number) {
+                seat.querySelector(".rc-num").textContent = h.number;
+                button.remove();
+            } else {
+                button.title = "Hint: car number";
+            }
+            if (input) input.focus();
+        });
+    });
+})();
+</script>
+{% endblock %}
