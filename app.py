@@ -649,24 +649,75 @@ def season_label(start):
     return f"{start}/{str(start + 1)[-2:]}"
 
 
+# Seasons are offered in blocks of three, counted from 2008/09, so a block
+# never changes when older or newer seasons are added (2002/03-2004/05,
+# 2005/06-2007/08, 2008/09-2010/11 ...).
+SEASON_GROUP_SIZE = 3
+SEASON_GROUP_ANCHOR = 2008
+
+
+def season_group_start(year):
+
+    return year - (year - SEASON_GROUP_ANCHOR) % SEASON_GROUP_SIZE
+
+
+def season_groups():
+    """
+    [(group start year, label, [season years])], newest first, built
+    from the seasons in the database.
+    """
+
+    groups = {}
+
+    for year in available_seasons():
+        groups.setdefault(season_group_start(year), []).append(year)
+
+    result = []
+
+    for start in sorted(groups, reverse=True):
+        years = groups[start]
+        label = season_label(years[0])
+        if len(years) > 1:
+            label += f" – {season_label(years[-1])}"
+        result.append((start, label, years))
+
+    return result
+
+
+def picked_groups():
+    """The season blocks remembered for this player ([] means all)."""
+
+    valid = {start for start, _, _ in season_groups()}
+
+    return [g for g in session.get("season_groups", []) if g in valid]
+
+
 def chosen_season():
     """
-    The season picked on the single player page, or None for Random.
-    A ?season= in the link wins and is remembered for "New match".
+    The seasons picked on the single player page as a list of start
+    years, or None for all seasons. A ?seasons= in the link (block start
+    years, comma separated, or "all") wins and is remembered for
+    "New match".
     """
 
-    text = request.args.get("season")
+    text = request.args.get("seasons")
 
     if text is not None:
-        season = int(text) if text.isdigit() else None
-        if season not in available_seasons():
-            season = None
-        session["season"] = season
-        return season
+        valid = {start for start, _, _ in season_groups()}
+        session["season_groups"] = sorted({
+            int(part) for part in text.split(",")
+            if part.strip().isdigit() and int(part) in valid
+        })
 
-    season = session.get("season")
+    picked = set(picked_groups())
 
-    return season if season in available_seasons() else None
+    if not picked:
+        return None
+
+    return [
+        year for start, _, years in season_groups()
+        if start in picked for year in years
+    ]
 
 
 def create_match(mode, season=None):
@@ -1432,12 +1483,11 @@ def title_screen():
 def single_player():
 
     seasons = available_seasons()
-    picked = session.get("season")
 
     return render_template(
         "solo.html",
-        seasons=[(year, season_label(year)) for year in reversed(seasons)],
-        picked_season=picked if picked in seasons else None,
+        season_groups=season_groups(),
+        picked_groups=picked_groups(),
         classics_ready=classics.count() > 0,
         season_range=(
             f"{season_label(seasons[0])} to {season_label(seasons[-1])}"

@@ -22,14 +22,21 @@
             <div><strong>{{ season_range }}</strong>every season in the game</div>
         </div>
 
-        {% set season_query = "?season=" ~ (picked_season if picked_season else "random") %}
-        <label class="season-pick">
-            <span>📅 Season</span>
-            <select class="mode-select" id="season-pick" aria-label="Season">
-                <option value="random" {% if not picked_season %}selected{% endif %}>🎲 Random season</option>
-                {% for year, label in seasons %}<option value="{{ year }}" {% if year == picked_season %}selected{% endif %}>{{ label }}</option>{% endfor %}
-            </select>
-        </label>
+        {% set season_query = "?seasons=" ~ (picked_groups | join(",") if picked_groups else "all") %}
+        {% set picked_labels = season_groups | selectattr(0, "in", picked_groups) | map(attribute=1) | list %}
+        <div class="season-pick">
+            <span>📅 Seasons</span>
+            <details class="season-menu" id="season-menu">
+                <summary class="mode-select" id="season-summary">{% if not picked_groups %}All seasons{% elif picked_labels | length == 1 %}{{ picked_labels[0] }}{% else %}{{ picked_labels | length }} ranges{% endif %}</summary>
+                <div class="season-options">
+                    <label><input type="checkbox" value="all" data-season-all {% if not picked_groups %}checked{% endif %}> 🎲 All seasons</label>
+                    {% for start, label, years in season_groups %}
+                    <label><input type="checkbox" value="{{ start }}" data-season-group {% if start in picked_groups %}checked{% endif %}> {{ label }}</label>
+                    {% endfor %}
+                    <button class="btn btn-sm btn-primary" type="button" data-season-done>Done</button>
+                </div>
+            </details>
+        </div>
 
         <p class="lead small">Pick a match</p>
         <div class="mode-pick{% if not classics_ready %} two{% endif %}">
@@ -51,16 +58,33 @@
     {% include "_footer.html" %}
 
     <script>
-    // Point both match buttons at the chosen season
+    // Tick one or more season ranges; both match buttons use them
     (function () {
-        var pick = document.getElementById("season-pick");
-        if (!pick) return;
+        var menu = document.getElementById("season-menu");
+        if (!menu) return;
+        var summary = document.getElementById("season-summary");
+        var all = menu.querySelector("[data-season-all]");
+        var groups = Array.prototype.slice.call(menu.querySelectorAll("[data-season-group]"));
         function update() {
+            var picked = groups.filter(function (box) { return box.checked; });
+            all.checked = picked.length === 0;
+            summary.textContent = picked.length === 0 ? "All seasons"
+                : picked.length === 1 ? picked[0].parentNode.textContent.trim()
+                : picked.length + " ranges";
+            var value = picked.length ? picked.map(function (box) { return box.value; }).join(",") : "all";
             document.querySelectorAll("[data-season-link]").forEach(function (link) {
-                link.href = link.pathname + "?season=" + encodeURIComponent(pick.value);
+                link.href = link.pathname + "?seasons=" + value;
             });
         }
-        pick.addEventListener("change", update);
+        all.addEventListener("change", function () {
+            if (all.checked) groups.forEach(function (box) { box.checked = false; });
+            update();
+        });
+        groups.forEach(function (box) { box.addEventListener("change", update); });
+        menu.querySelector("[data-season-done]").addEventListener("click", function () { menu.open = false; });
+        document.addEventListener("click", function (event) {
+            if (menu.open && !menu.contains(event.target)) menu.open = false;
+        });
         update();
     })();
     </script>
